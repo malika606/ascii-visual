@@ -1,0 +1,13 @@
+import {noEffects,presets,type Settings} from '../src/engine/settings.ts';
+const look=(changes:Partial<Settings>):Settings=>({...presets.Fine,effect:'none',...changes});
+// Frozen PR #24 recipes for a real same-frame regression comparison.
+export const previousRecipes:Record<string,Settings>={
+  'Bright Mono':look({cell:6,contrast:.9,saturation:0,threshold:0,gamma:2.1,shadows:30,glyphWeight:700,palette:'white',ramp:' .:-=+*oO#@',markSize:110,density:105,postGamma:1.15,backdrop:'black'}),
+  'Noir Film':look({cell:6,contrast:1.02,gamma:1.8,shadows:22,threshold:0,saturation:0,palette:'white',glyphWeight:500,markSize:105,ramp:' .:-=+*oO#@',backdrop:'blurred',backdropOpacity:72,backdropBlur:6,backdropSaturation:0,markOpacity:62,markBlend:'screen',effects:{...noEffects,glow:28,grain:24,vignette:24},glowRadius:35,postGamma:1.25}),
+  'Matrix Glow':look({cell:6,contrast:1.1,gamma:1.8,shadows:24,threshold:1,monochrome:true,ramp:'01',glyphWeight:700,coverageCompensation:90,markSize:105,backdrop:'blurred',backdropOpacity:24,backdropSaturation:0,backdropColor:'#00160b',backdropBlur:10,markBlend:'screen',effects:{...noEffects,glow:58,scanlines:35,vignette:22},glowRadius:35,postGamma:1.15}),
+  'Vapor Drift':look({mode:'pixel',cell:8,contrast:1.05,gamma:1.7,shadows:18,threshold:1,saturation:1.35,palette:'custom',gradientLow:'#30208b',gradientHigh:'#ff8cdd',backdrop:'blurred',backdropOpacity:45,backdropBlur:9,markOpacity:90,markBlend:'screen',effects:{...noEffects,rgbSplit:65,glow:44,scanlines:22,distortion:15},rgbAngle:25,glowRadius:38,postGamma:1.15}),
+  'Warm Print':look({mode:'ink-lines',cell:5,contrast:1.08,gamma:1.12,saturation:1.15,threshold:0,invert:true,backdrop:'solid',backdropColor:'#f3e5c8',markBlend:'multiply',markSize:100,effects:{...noEffects,grain:24}}),
+  'RGB Screen':look({mode:'rgb-screen',cell:10,contrast:1.02,gamma:1.8,shadows:18,threshold:1,saturation:1.2,brightness:115,backdrop:'blurred',backdropOpacity:28,backdropBlur:9,markBlend:'screen',effects:{...noEffects,glow:48,scanlines:12},glowRadius:32,postGamma:1.1}),
+  'Soft Hybrid':look({cell:6,contrast:1,gamma:1.7,shadows:25,saturation:1.08,threshold:0,coverageCompensation:95,backdrop:'blurred',backdropOpacity:82,backdropBlur:4,markOpacity:74,markBlend:'screen',effects:{...noEffects,glow:16},postGamma:1.12}),
+  'Amber Signal':look({mode:'lines',cell:6,contrast:1.03,gamma:1.8,shadows:20,threshold:1,palette:'amber',shapeAngle:0,markSize:120,backdrop:'blurred',backdropOpacity:18,backdropSaturation:0,backdropColor:'#100603',markBlend:'screen',effects:{...noEffects,glow:68,scanlines:14,vignette:18},glowRadius:45,postGamma:1.2}),
+};

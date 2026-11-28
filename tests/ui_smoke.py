@@ -11,7 +11,7 @@ with sync_playwright() as p,tempfile.TemporaryDirectory() as tmp:
     gallery=page.locator('.style-grid')
     expect(gallery.get_by_role('button')).to_have_count(8)
     expect(gallery.locator('img')).to_have_count(8,timeout=15000)
-    assert gallery.get_by_role('button').evaluate_all('(els)=>els.map(el=>el.getAttribute("aria-label"))')==['Noir Film','Matrix Glow','Vapor Drift','Warm Print','RGB Screen','Soft Hybrid','Bright Mono','Amber Signal']
+    assert gallery.get_by_role('button').evaluate_all('(els)=>els.map(el=>el.getAttribute("aria-label"))')==['Soft Hybrid','Bright Mono','Noir Film','Warm Print','Matrix Glow','Amber Signal','Vapor Drift','RGB Screen']
     expect(page.get_by_role('tablist',name='Studio settings')).to_have_count(0)
     expect(page.get_by_role('slider',name='Detail',exact=True)).to_have_count(0)
     expect(gallery.get_by_role('button',name='Noir Film',exact=True)).to_have_attribute('aria-pressed','true')
@@ -23,7 +23,11 @@ with sync_playwright() as p,tempfile.TemporaryDirectory() as tmp:
     pos.fill('1.12');expect(page.get_by_role('button',name='Download',exact=True)).to_be_enabled()
     assert art.evaluate('(c)=>c.toDataURL()')!=first
     assert art.evaluate("c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let nonblack=false;for(let i=0;i<d.length;i+=4){if(d[i]!==d[i+1]||d[i]!==d[i+2])return false;if(d[i]>0)nonblack=true;}return nonblack;}")
-    print('PASS supplied GIF demo, frame seeking and grayscale glyph rendering',flush=True)
+    # Native 384px source: a 4–5px cell fits well within Auto's existing 24k budget.
+    for name in ['Soft Hybrid','Bright Mono','Noir Film','Warm Print','Matrix Glow','Amber Signal','Vapor Drift','RGB Screen']:
+        gallery.get_by_role('button',name=name,exact=True).click()
+        text=page.locator('.stage-meta span').first.inner_text();assert int(text.split('·')[1].strip().split(' ')[0])>=120,(name,text)
+    print('PASS supplied GIF demo, frame seeking, grayscale and >=120-column featured preview',flush=True)
     gallery.get_by_role('button',name='Bright Mono',exact=True).click()
     fine=page.locator('canvas').evaluate('(c)=>c.toDataURL()')
     gallery.get_by_role('button',name='Soft Hybrid',exact=True).click()
@@ -31,7 +35,7 @@ with sync_playwright() as p,tempfile.TemporaryDirectory() as tmp:
     page.get_by_role('button',name='Advanced editor →',exact=True).click()
     expect(page.get_by_role('tablist',name='Studio settings')).to_be_visible()
     page.get_by_role('tab',name='Color',exact=True).click()
-    expect(page.get_by_role('combobox',name='Backdrop',exact=True)).to_have_value('blurred')
+    expect(page.get_by_role('combobox',name='Backdrop',exact=True)).to_have_value('source')
     page.get_by_role('slider',name='Mark opacity',exact=True).fill('60')
     changed=page.locator('canvas').evaluate('(c)=>c.toDataURL()');assert changed!=hybrid
     page.get_by_role('button',name='← Back to presets',exact=True).click()
