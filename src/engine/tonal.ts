@@ -1,5 +1,5 @@
 import type {Settings} from './settings.ts';
-export const tonalDefaults={brightness:100,gamma:1,shadows:0,highlights:0,colorBoost:100,glyphWeight:400,invert:false,coverageCompensation:65};
+export const tonalDefaults={sourceLevels:0,sourceClarity:0,brightness:100,gamma:1,shadows:0,highlights:0,colorBoost:100,glyphWeight:400,invert:false,coverageCompensation:65};
 export function toneValue(value:number,s:Settings){
   const t=Math.max(0,Math.min(1,value/255));
   const g=Math.max(.5,Math.min(2.5,s.gamma??1));

@@ -11,6 +11,6 @@ export function drawPhosphor(ctx:CanvasRenderingContext2D,x:number,y:number,cw:n
  const base=String(ctx.fillStyle),channels=phosphorChannels(base),r=phosphorDotRadius(cw,ch);
  channels.forEach((value,i)=>{if(value<=0)return;
    const rgb=[0,0,0];rgb[i]=Math.round(value);ctx.fillStyle='rgb('+rgb.join(',')+')';
-   ctx.beginPath();ctx.arc(x+(i-1)*cw/3,y,r,0,Math.PI*2);ctx.fill();
+   ctx.beginPath();ctx.ellipse(x+(i-1)*cw/3,y,r,Math.max(r,ch*.39),0,0,Math.PI*2);ctx.fill();
  });ctx.fillStyle=base;
 }

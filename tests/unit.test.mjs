@@ -273,3 +273,18 @@ test('editorial recipes include actual RGB subpixels, paper ink and neutral gray
  assert.ok(validLook({style:'Noir Film',settings:presets['Noir Film']}));
  assert.ok(validLook({style:'RGB Screen',settings:presets['RGB Screen']}));
 });
+
+import {prepareSource,robustLevels,normalizedLuma} from '../src/engine/preprocess.ts';
+test('source preparation expands dark tonal range, preserves alpha and mask, skips flat histograms',()=>{
+ const data=new Uint8ClampedArray(100*4);
+ for(let i=0;i<100;i++){data.set([30+i,30+i,30+i,255],i*4);}
+ const levels=robustLevels(data);assert.ok(levels&&levels.high>levels.low);
+ assert.ok(normalizedLuma(120,levels,85)>180);
+ const out=prepareSource(data,10,10,{sourceLevels:85,sourceClarity:25});
+ assert.ok(out[98*4]>data[98*4]);assert.deepEqual(prepareSource(data,10,10,{}),data);
+ assert.ok(out.every((v,i)=>i%4!==3||v===data[i]));
+ const flat=new Uint8ClampedArray(400).fill(80);assert.equal(robustLevels(flat),null);
+ const masked=pixelsToCells(Uint8ClampedArray.from([0,0,0,255,20,20,20,0,80,80,80,255]),3,1,{...presets.Fine,sourceLevels:100,sourceClarity:100,threshold:0});
+ assert.equal(masked.length,1);assert.equal(masked[0].x,2);
+ for(const name of featuredPresets){const look=presets[name];assert.ok(look.cell<=5&&look.sourceLevels>0&&look.sourceClarity>0);assert.ok(gridSize(384,304,look.cell,FAST_CELLS).cols>=120);}
+});

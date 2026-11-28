@@ -1,3 +1,4 @@
+import {prepareSource,sourcePreparationActive} from './preprocess.ts';
 import type {Settings} from './settings.ts';
 import {toneValue,boostColor,softContrast,gainRgb} from './tonal.ts';
 export const clamp = (n:number,min=0,max=255) => Math.max(min,Math.min(max,n));
@@ -29,10 +30,10 @@ export function sourceLightMapper(s:Settings){
 }
 export function pixelsToCells(data:Uint8ClampedArray,cols:number,rows:number,s:Settings):Cell[] {
   const cells:Cell[]=[];const chars=Array.from(s.ramp);
-  const mapTone=toneMapper(s),coverage=maskCoverageMapper(s);
+  const mapTone=toneMapper(s),coverage=maskCoverageMapper(s),prepared=sourcePreparationActive(s)?prepareSource(data,cols,rows,s):data;
   for(let i=0;i<cols*rows;i++){
     const p=i*4,maskOpacity=coverage(data,p);if(maskOpacity<=0)continue;
-    const alpha=data[p+3]/255,r=data[p]*alpha,g=data[p+1]*alpha,b=data[p+2]*alpha,l=luminance(r,g,b);
+    const alpha=data[p+3]/255,r=prepared[p]*alpha,g=prepared[p+1]*alpha,b=prepared[p+2]*alpha,l=luminance(r,g,b);
     const corrected=mapTone(l);
     const light=s.invert?255-corrected:corrected;
     const colorLight=boostColor(corrected,s);
