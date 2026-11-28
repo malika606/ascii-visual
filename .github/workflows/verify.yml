@@ -14,7 +14,7 @@ jobs:
           node-version: '22'
           cache: npm
       - name: Verify supplied demo asset
-        run: echo 'f3d31428c712d3ef73677b9819906bf59cde6afe58b6f56591e3e73417e58a8b  src/assets/demo-cat.gif' | sha256sum -c -
+        run: echo 'cb7e928c5ef0f85c6dd0376aa9704c01fb72f9e7f564a7030af8caf0df32e506  src/assets/demo-shrek.gif' | sha256sum -c -
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
@@ -45,6 +45,9 @@ jobs:
       - name: Cat preset quality
         if: always() && steps.vite.outcome == 'success'
         run: ASCII_TEST_URL=http://127.0.0.1:5173 ASCII_SCREENSHOTS=artifacts/screenshots python tests/cat_quality.py
+      - name: Editorial recipe quality
+        if: always() && steps.vite.outcome == 'success'
+        run: ASCII_TEST_URL=http://127.0.0.1:5173 ASCII_SCREENSHOTS=artifacts/screenshots python tests/editorial_quality.py
       - name: Upload actual browser screenshots
         if: always()
         uses: actions/upload-artifact@v4

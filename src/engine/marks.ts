@@ -2,6 +2,7 @@ import type {Cell} from './pixels.ts';
 import type {Settings} from './settings.ts';
 import {seed} from './motion.ts';
 import {drawGeometry,isGeometricMode} from './geometry.ts';
+import {drawPhosphor,inkLineHeight} from './screen.ts';
 import {colorMapper} from './palette.ts';
 
 // Ordered 4×4 threshold screen, anchored in artwork coordinates.
@@ -30,6 +31,8 @@ export function drawMark(ctx:CanvasRenderingContext2D,c:Cell,s:Settings,glyph:st
   const rand=seed(c.x,c.y),other=seed(c.x+311,c.y+71);
   if(isGeometricMode(mode)){drawGeometry(ctx,mode,s,c.light,x,y,cw,ch,c.x,c.y);return;}
   switch(mode){
+    case 'rgb-screen':drawPhosphor(ctx,x,y,cw,ch);break;
+    case 'ink-lines':{const h=inkLineHeight(c.light,ch);if(h>0)ctx.fillRect(x-cw*.5,y-h*.5,cw,h);break;}
     case 'glyph':ctx.fillText(glyph,x,y);break;
     case 'braille':ctx.fillText(c.brailleBits===undefined?brailleGlyph(c.light):String.fromCodePoint(0x2800+c.brailleBits),x,y);break;
     case 'pixel':ctx.fillRect(x-cw*.48,y-ch*.48,cw*.96,ch*.96);break;

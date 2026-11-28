@@ -18,7 +18,9 @@ export function maskCoverageMapper(s:Settings){
  return (data:Uint8ClampedArray,p:number)=>{
    const r=data[p],g=data[p+1],b=data[p+2],alpha=data[p+3]/255;if(alpha===0)return 0;
    const keyDistance=s.background==='light'?255-luminance(r,g,b)-tolerance:s.background==='color'?Math.hypot(r-kr,g-kg,b-kb)/Math.sqrt(3)-tolerance:Infinity;
-   return Math.min(ramp(keyDistance),ramp(luminance(r*alpha,g*alpha,b*alpha)-s.threshold));
+   // Paper printing must deposit black ink for pure black pixels at zero threshold.
+   const darkCoverage=s.mode==='ink-lines'&&s.background==='dark'&&s.threshold===0?1:ramp(luminance(r*alpha,g*alpha,b*alpha)-s.threshold);
+   return Math.min(ramp(keyDistance),darkCoverage);
  };
 }
 export function sourceLightMapper(s:Settings){

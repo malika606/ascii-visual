@@ -26,7 +26,7 @@ test('high resolution PNG is source-bounded and separate from video cap',()=>{as
 
 import {brailleGlyph,ditherOn,edgeStrength,markColor} from '../src/engine/marks.ts';
 import {presets,styleDescriptions,featuredPresets,featuredCaptions} from '../src/engine/settings.ts';
-test('30 labelled styles use sixteen render modes and preserve the original four',()=>{assert.equal(Object.keys(presets).length,30);assert.equal(new Set(Object.values(presets).map(s=>s.mode??'glyph')).size,16);for(const name of Object.keys(presets))assert.ok(styleDescriptions[name]);assert.equal(presets.Bloom.cell,9);assert.equal(presets.Fine.cell,6);});
+test('37 labelled styles use eighteen render modes and preserve the original four',()=>{assert.equal(Object.keys(presets).length,37);assert.equal(new Set(Object.values(presets).map(s=>s.mode??'glyph')).size,18);for(const name of Object.keys(presets))assert.ok(styleDescriptions[name]);assert.equal(presets.Bloom.cell,9);assert.equal(presets.Fine.cell,6);});
 test('ordered dither coverage, Braille density and contour response',()=>{assert.equal(brailleGlyph(0),'\u2800');assert.equal(brailleGlyph(255),'\u28ff');let n=0;for(let y=0;y<4;y++)for(let x=0;x<4;x++)if(ditherOn(128,x,y))n++;assert.equal(n,8);assert.equal(edgeStrength(new Float32Array(9).fill(100),3,3,1,1).strength,0);assert.ok(edgeStrength(Float32Array.from([0,0,255,0,0,255,0,0,255]),3,3,1,1).strength>.9);});
 test('style palettes and explicit green override',()=>{const c={x:0,y:0,glyph:'@',red:1,green:2,blue:3,light:255};assert.equal(markColor(c,{...defaultSettings,palette:'amber'}),'rgb(255,188,68)');assert.equal(markColor(c,{...defaultSettings,palette:'white',monochrome:true}),'rgb(1,2,3)');});
 
@@ -259,4 +259,17 @@ test('brighter mono presets lift dark source tones without reviving pure black',
  assert.ok(bright[0].light>old[0].light*2);assert.ok(bright[1].light>old[1].light*1.5);
  assert.ok(bright[0].light<bright[1].light&&bright[1].light<bright[2].light&&bright[2].light<bright[3].light);
  assert.ok(!featuredPresets.includes('Noir')&&!featuredPresets.includes('Dither')&&!featuredPresets.includes('Braille'));
+});
+
+import {phosphorChannels,phosphorDotRadius,inkLineHeight} from '../src/engine/screen.ts';
+import {desaturateBackdrop} from '../src/engine/composite.ts';
+test('editorial recipes include actual RGB subpixels, paper ink and neutral grayscale backdrop',()=>{
+ assert.deepEqual(phosphorChannels('#7f40ff'),[127,64,255]);
+ assert.deepEqual(phosphorChannels('rgb(23, 45, 67)'),[23,45,67]);
+ assert.ok(phosphorDotRadius(9,12)<1.5);
+ assert.equal(inkLineHeight(0,10),0);assert.ok(inkLineHeight(255,10)>9);
+ const pixels=Uint8ClampedArray.from([200,60,30,145]);desaturateBackdrop(pixels,0);assert.equal(pixels[0],pixels[1]);assert.equal(pixels[1],pixels[2]);assert.equal(pixels[3],145);
+ const ink=pixelsToCells(Uint8ClampedArray.from([0,0,0,255,0,0,0,0]),2,1,presets['Warm Print']);assert.equal(ink.length,1);assert.equal(ink[0].light,255);
+ assert.ok(validLook({style:'Noir Film',settings:presets['Noir Film']}));
+ assert.ok(validLook({style:'RGB Screen',settings:presets['RGB Screen']}));
 });
