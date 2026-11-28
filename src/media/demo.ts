@@ -1,11 +1,10 @@
 /// <reference types="vite/client" />
 // The supplied GIF is a local bundled asset, loaded only when opening the editor.
 export const demoName='ASCII Visual — shrek.gif';
-const assets=import.meta.glob('../assets/demo-shrek.gif',{eager:true,query:'?url',import:'default'}) as Record<string,string>;
+import demoUrl from '../assets/demo-shrek.gif?url';
 let cached:Promise<Blob>|undefined;
 export async function demoFile():Promise<File>{
- const url=assets['../assets/demo-shrek.gif'];
- if(!url)throw Error('Demo asset is missing. Add src/assets/demo-shrek.gif to the repository.');
+ const url=demoUrl;
  cached??=fetch(url).then(async response=>{
    if(!response.ok)throw Error('Unable to load the local demo GIF.');
    const blob=await response.blob();
