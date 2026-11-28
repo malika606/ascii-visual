@@ -57,8 +57,8 @@ with sync_playwright() as p:
     page.get_by_role('tab',name='Style',exact=True).click();page.get_by_role('button',name='Bloom',exact=True).click()
     page.get_by_role('tab',name='Style',exact=True).click()
     print('PASS paired artwork captures and dark-patch brightness with black preservation',flush=True)
-    page.get_by_role('button',name='Browse all 30 styles').click()
-    expect(page.locator('.style-grid img')).to_have_count(30,timeout=15000)
+    page.get_by_role('button',name='Browse all 37 styles').click()
+    expect(page.locator('.style-grid img')).to_have_count(37,timeout=15000)
     page.screenshot(path=str(folder/'studio-gallery.png'),full_page=True)
     for name in ('Cross','Diamond','Lines','Diagonal','Stud mosaic','Voxel','Disco'):
         page.get_by_role('button',name=name,exact=True).click()

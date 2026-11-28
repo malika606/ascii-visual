@@ -17,14 +17,14 @@ with sync_playwright() as p:
     page=browser.new_page()
     page.goto(BASE)
     rows=page.evaluate("""async ()=>{
-      const {demoFile}=await import('/src/media/demo.ts');
+      const {default:catUrl}=await import('/src/assets/demo-cat.gif?url');
       const {loadSource}=await import('/src/media/source.ts');
       const {Renderer}=await import('/src/engine/renderer.ts');
       const {presets,featuredPresets}=await import('/src/engine/settings.ts');
-      const source=await loadSource(await demoFile());
+      const source=await loadSource(new File([await (await fetch(catUrl)).blob()],'cat.gif',{type:'image/gif'}));
       try{
         const canvas=document.createElement('canvas'),renderer=new Renderer(canvas),rows=[];
-        const names=['Noir',...featuredPresets];
+        const names=['Noir','Bright Mono','Clean ASCII','Soft Mono','Hybrid','Terminal','Halftone','Mosaic','Pixel'];
         for(const t of [0,1.12,1.8]){
           const frame=source.frame(t),original=frame.toDataURL();
           const looks=names.map(name=>{
