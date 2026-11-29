@@ -24,12 +24,21 @@ function cornerColors(data:Uint8ClampedArray,w:number,h:number):RGB[]{
 }
 // Background flood fill is connected to the image border, not a global color key.
 // Similar-looking details enclosed within a subject are not automatically removed.
-export function simpleBackgroundMask(data:Uint8ClampedArray,w:number,h:number,tolerance:number,strength:number){
+function candidateBackgroundMask(data:Uint8ClampedArray,w:number,h:number,tolerance:number){
  const n=w*h,mask=new Uint8ClampedArray(n).fill(255),colors=cornerColors(data,w,h);
- if(!colors.length)return mask;
+ if(colors.length<3)return null;
  const limit=clamp(tolerance/100)*255;
  // Use the corner with greatest support; do not merge unrelated foreground colors.
  const key=colors.reduce((best,c)=>colors.filter(k=>distance(k,c)<=limit).length>colors.filter(k=>distance(k,best)<=limit).length?c:best,colors[0]);
+ // Require independent evidence along the border, not just similar corner averages.
+ const strict=Math.min(14,Math.max(4,limit*.55));
+ if(colors.filter(c=>distance(c,key)<=strict).length<3)return null;
+ let matches=0,count=0;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(x!==0&&x!==w-1&&y!==0&&y!==h-1)continue;
+   const p=(y*w+x)*4;if(data[p+3]<32)continue;count++;
+   if(distance([data[p],data[p+1],data[p+2]],key)<=strict)matches++;
+ }
+ if(!count||matches/count<.72)return null;
  const visited=new Uint8Array(n),queue=new Int32Array(n);let head=0,tail=0;
  function visit(i:number){
   if(visited[i])return;visited[i]=1;const p=i*4;
@@ -37,13 +46,29 @@ export function simpleBackgroundMask(data:Uint8ClampedArray,w:number,h:number,to
   if(data[p+3]<32||d<=limit){
    queue[tail++]=i;
    const edge=limit>0?clamp((limit-d)/Math.max(1,limit*.2)):1;
-   mask[i]=Math.round(255*(1-clamp(strength/100)*edge));
+   mask[i]=Math.round(255*(1-edge));
   }
  }
  for(let x=0;x<w;x++){visit(x);visit((h-1)*w+x);}
  for(let y=0;y<h;y++){visit(y*w);visit(y*w+w-1);}
  while(head<tail){const i=queue[head++],x=i%w,y=Math.floor(i/w);if(x>0)visit(i-1);if(x<w-1)visit(i+1);if(y>0)visit(i-w);if(y<h-1)visit(i+w);}
+ // Reject ambiguous masks before applying strength; lowering strength must not
+ // hide a bad candidate. Protect a broad central region and reject near-total removal.
+ let removed=0,centerLost=0,centerCount=0,hardLost=0;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const loss=1-mask[y*w+x]/255;removed+=loss;if(loss>.8)hardLost++;
+   if(x>=w*.3&&x<w*.7&&y>=h*.2&&y<h*.8){centerLost+=loss;centerCount++;}
+ }
+ if(!n||removed/n<.03||removed/n>.82||hardLost/n>.80||centerLost/Math.max(1,centerCount)>.035)return null;
  return mask;
+}
+function scaleMask(mask:Uint8ClampedArray,strength:number){return Uint8ClampedArray.from(mask,v=>255-(255-v)*clamp(strength/100));}
+export function simpleBackgroundMask(data:Uint8ClampedArray,w:number,h:number,tolerance:number,strength:number){
+ const full=new Uint8ClampedArray(w*h).fill(255);if(strength<=0)return full;
+ // Manual color removal uses the same safety gate as Auto. When uncertain,
+ // preserve every source pixel instead of punching holes into the subject.
+ const candidate=candidateBackgroundMask(data,w,h,tolerance);
+ return candidate?scaleMask(candidate,strength):full;
 }
 export function focusMask(w:number,h:number,s:ReturnType<typeof cleanupSettings>){
  const mask=new Uint8ClampedArray(w*h),cx=s.focusX/100,cy=s.focusY/100,rx=Math.max(.05,s.focusWidth/200),ry=Math.max(.05,s.focusHeight/200);
@@ -64,20 +89,11 @@ export function automaticBackgroundMask(data:Uint8ClampedArray,w:number,h:number
  if(!n||s.cleanupStrength===0)return full();
  let transparent=0;for(let i=0;i<n;i++)if(data[i*4+3]<32)transparent++;
  if(transparent/n>.02)return full();
- const colors=cornerColors(data,w,h),limit=Math.min(28,s.cleanupTolerance*2.55);
- const consensus=colors.some(c=>colors.filter(k=>distance(k,c)<=limit).length>=3);
- if(consensus){
-   const candidate=simpleBackgroundMask(data,w,h,Math.min(11,s.cleanupTolerance),100);
-   let removed=0,centerLost=0,centerCount=0;
-   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-     const loss=1-candidate[y*w+x]/255;removed+=loss;
-     if(x>=w*.35&&x<w*.65&&y>=h*.25&&y<h*.75){centerLost+=loss;centerCount++;}
-   }
-   if(removed/n>=.08&&removed/n<=.82&&centerLost/Math.max(1,centerCount)<.18){
-     return Uint8ClampedArray.from(candidate,v=>255-(255-v)*clamp(s.cleanupStrength/100));
-   }
- }
- return focusMask(w,h,{...s,cleanupMode:'dim',cleanupStrength:Math.min(75,s.cleanupStrength)});
+ const candidate=candidateBackgroundMask(data,w,h,Math.min(11,s.cleanupTolerance));
+ if(candidate)return scaleMask(candidate,s.cleanupStrength);
+ // Complex scenes are not safely separable by color alone. A broad, shallow
+ // attenuation is optional but never creates fully transparent source pixels.
+ return focusMask(w,h,{...s,cleanupMode:'dim',cleanupStrength:Math.min(25,s.cleanupStrength),focusWidth:Math.max(92,s.focusWidth),focusHeight:Math.max(98,s.focusHeight)});
 }
 export class SourceCleanup{
  private analysis?:HTMLCanvasElement;

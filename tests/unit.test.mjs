@@ -323,3 +323,18 @@ test('all interactive presets enable auto cleanup, while original override and a
  assert.ok(automaticBackgroundMask(data,w,h,settings).every(v=>v===255));
  assert.ok(automaticBackgroundMask(flat,w,h,{...settings,cleanupStrength:0}).every(v=>v===255));
 });
+
+test('manual simple cleanup fails closed on ambiguous matching subject colors at every strength',()=>{
+ const w=40,h=30,data=new Uint8ClampedArray(w*h*4);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const c=x>=8&&x<32&&y>=4&&y<29?[70,51,35,255]:[58,42,28,255];
+   data.set(c,(y*w+x)*4);
+ }
+ for(const tolerance of [10,16,30,50])for(const strength of [35,70,100]){
+   assert.ok(simpleBackgroundMask(data,w,h,tolerance,strength).every(v=>v===255));
+ }
+ const settings=cleanupSettings(interactivePreset('Fine'));
+ const auto=automaticBackgroundMask(data,w,h,settings);assert.ok(auto.every(v=>v>=204));assert.equal(auto[15*w+20],255);
+ const flat=new Uint8ClampedArray(w*h*4).fill(255);
+ assert.ok(simpleBackgroundMask(flat,w,h,50,100).every(v=>v===255));
+});

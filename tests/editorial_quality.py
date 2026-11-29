@@ -18,9 +18,23 @@ with sync_playwright() as p:
       const {Renderer}=await import('/src/engine/renderer.ts');
       const {presets,featuredPresets}=await import('/src/engine/settings.ts');
       const {previousRecipes}=await import('/tests/editorial_before.ts');
+      const {decodeGif}=await import('/src/media/gif.ts');
+      const {simpleBackgroundMask,automaticBackgroundMask,cleanupSettings}=await import('/src/engine/cleanup.ts');
       const file=await demoFile(),source=await loadSource(file);
       try{
         const canvas=document.createElement('canvas'),renderer=new Renderer(canvas),rows=[];
+        const gif=decodeGif(await file.arrayBuffer());
+        const sample=document.createElement('canvas');sample.width=320;sample.height=Math.round(320*gif.height/gif.width);
+        const ctx=sample.getContext('2d',{willReadFrequently:true});
+        const raw=document.createElement('canvas');raw.width=gif.width;raw.height=gif.height;const rc=raw.getContext('2d');
+        const safety=gif.frames.map((f,i)=>{
+          rc.putImageData(new ImageData(f.rgba,gif.width,gif.height),0,0);ctx.clearRect(0,0,sample.width,sample.height);ctx.drawImage(raw,0,0,sample.width,sample.height);
+          const data=ctx.getImageData(0,0,sample.width,sample.height).data;
+          const simple=simpleBackgroundMask(data,sample.width,sample.height,16,100);
+          const auto=automaticBackgroundMask(data,sample.width,sample.height,cleanupSettings({...presets['Soft Hybrid'],cleanupMode:'auto'}));
+          let removed=0,minAuto=255;for(let p=0;p<simple.length;p++){if(simple[p]<255)removed++;minAuto=Math.min(minAuto,auto[p]);}
+          return {frame:i,removed,minAuto};
+        });
         for(const t of [0,1.12,1.8]){
           const frame=source.frame(t),original=frame.toDataURL();
           const looks=featuredPresets.map(name=>{
@@ -30,12 +44,17 @@ with sync_playwright() as p:
           });
           rows.push({t,original,looks});
         }
-        return {bytes:file.size,duration:source.duration,width:source.width,height:source.height,rows};
+        return {bytes:file.size,duration:source.duration,width:source.width,height:source.height,rows,safety};
       }finally{source.dispose();}
     }""")
     browser.close()
 assert (result['width'],result['height'])==(384,304)
 assert abs(result['duration']-2.34)<.001 and result['bytes']<1100000
+# Regression: the exact GIF and 16% tolerance/100% strength reported by the user.
+assert len(result['safety'])==35
+assert all(f['removed']==0 and f['minAuto']>=204 for f in result['safety']),result['safety']
+(folder/'cleanup-safety.json').write_text(json.dumps(result['safety'],indent=2))
+print('PASS all 35 Shrek frames protected from ambiguous color-key removal',flush=True)
 sheet=Image.new('RGB',(3*290,9*245),'#181818');draw=ImageDraw.Draw(sheet)
 metrics=[]
 comparison=Image.new('RGB',(3*384,24*328),'#181818');labels=ImageDraw.Draw(comparison)
