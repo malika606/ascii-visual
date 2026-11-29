@@ -288,3 +288,18 @@ test('source preparation expands dark tonal range, preserves alpha and mask, ski
  assert.equal(masked.length,1);assert.equal(masked[0].x,2);
  for(const name of featuredPresets){const look=presets[name];assert.ok(look.cell<=5&&look.sourceLevels>0&&look.sourceClarity>0);assert.ok(gridSize(384,304,look.cell,FAST_CELLS).cols>=120);}
 });
+
+import {cleanupSettings,simpleBackgroundMask,focusMask,preserveCleanup} from '../src/engine/cleanup.ts';
+test('edge-connected cleanup removes plain background without deleting enclosed matching pixels',()=>{
+ const w=9,h=9,d=new Uint8ClampedArray(w*h*4);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const c=x>=2&&x<=6&&y>=2&&y<=6&&!(x===4&&y===4)?[20,80,30,255]:[240,240,240,255];d.set(c,(y*w+x)*4);}
+ const mask=simpleBackgroundMask(d,w,h,10,100);
+ assert.equal(mask[0],0);assert.equal(mask[4*w+4],255);assert.equal(mask[3*w+3],255);
+ assert.equal(simpleBackgroundMask(d,w,h,10,0)[0],255);
+ const s=cleanupSettings({...presets.Fine,cleanupMode:'subject',focusWidth:50,focusHeight:50});
+ const f=focusMask(w,h,s);assert.equal(f[4*w+4],255);assert.equal(f[0],0);
+ assert.ok(focusMask(w,h,{...s,cleanupMode:'dim'})[0]>0);
+ const next=preserveCleanup({...presets.Fine,...s},presets.Bloom);
+ assert.equal(next.cleanupMode,'subject');assert.equal(next.focusWidth,50);assert.equal(next.cell,presets.Bloom.cell);
+ assert.ok(validLook({style:'Bloom',settings:next}));assert.ok(!validLook({style:'Bloom',settings:{...next,focusWidth:101}}));
+});

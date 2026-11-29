@@ -49,6 +49,46 @@ with sync_playwright() as p,tempfile.TemporaryDirectory() as tmp:
     page.get_by_role('tab',name='Color',exact=True).click()
     expect(page.get_by_role('slider',name='Mark opacity',exact=True)).to_have_value('60')
     page.get_by_role('tab',name='Style',exact=True).click();page.get_by_role('button',name='Bloom',exact=True).click()
+    # Foreground cleanup is visible even in the simple editor and survives style changes.
+    page.get_by_role('button',name='← Back to presets',exact=True).click()
+    gallery.get_by_role('button',name='Soft Hybrid',exact=True).click()
+    art=page.get_by_label('Rendered ASCII artwork',exact=True)
+    base=art.evaluate('(c)=>c.toDataURL()')
+    focus=page.get_by_role('combobox',name='Subject focus',exact=True)
+    focus.select_option('subject')
+    page.get_by_role('slider',name='Focus width',exact=True).fill('40')
+    assert art.evaluate('(c)=>c.toDataURL()')!=base
+    gallery.get_by_role('button',name='Bright Mono',exact=True).click()
+    expect(focus).to_have_value('subject')
+    expect(page.get_by_role('slider',name='Focus width',exact=True)).to_have_value('40')
+    gallery.get_by_role('button',name='Soft Hybrid',exact=True).click()
+    page.get_by_role('button',name='Reset cleanup',exact=True).click()
+    expect(focus).to_have_value('original')
+    assert art.evaluate('(c)=>c.toDataURL()')==base
+    page.get_by_role('button',name='Advanced editor →',exact=True).click()
+    page.get_by_role('tab',name='Style',exact=True).click()
+    page.get_by_role('button',name='Bloom',exact=True).click()
+    # A full-image backdrop must not reintroduce the removed source background.
+    result=page.evaluate("""async ()=>{
+      const {Renderer}=await import('/src/engine/renderer.ts');
+      const {presets}=await import('/src/engine/settings.ts');
+      const source=document.createElement('canvas');source.width=source.height=80;
+      const c=source.getContext('2d');c.fillStyle='#f0f0f0';c.fillRect(0,0,80,80);c.fillStyle='#36b766';c.fillRect(24,20,32,40);
+      const output=document.createElement('canvas'),r=new Renderer(output);
+      const settings={...presets.Fine,backdrop:'source',backdropOpacity:100,markOpacity:0,threshold:0,cleanupMode:'simple',cleanupStrength:100,cleanupTolerance:10};
+      r.draw(source,80,80,settings,0,true,80,false,{staticSource:true});
+      const o=output.getContext('2d'),pixel=(x,y)=>Array.from(o.getImageData(x,y,1,1).data);
+      const border=pixel(0,0),subject=pixel(40,40);
+      r.draw(source,80,80,{...settings,cleanupMode:'original'},0,true,80,false,{staticSource:true});
+      const restored=pixel(0,0);
+      r.draw(source,80,80,{...settings,backdrop:'transparent',markOpacity:100,palette:'white'},0,true,80,false,{staticSource:true});
+      const alpha=pixel(0,0)[3],visible=o.getImageData(25,25,30,30).data.some((v,i)=>i%4===3&&v>0);
+      return {border,subject,restored,alpha,visible};
+    }""")
+    assert result['border']==[0,0,0,255] and result['subject']==[54,183,102,255],result
+    assert result['restored']==[240,240,240,255] and result['alpha']==0 and result['visible'],result
+    print('PASS synthetic background removal in actual shared compositor and alpha render',flush=True)
+    print('PASS subject cleanup, shared backdrop, preset persistence and reset',flush=True)
     print('PASS preset-first default, Hybrid, advanced toggle, retained render/settings and mobile layout',flush=True)
     load_bouquet(page)
     def tab(name):
