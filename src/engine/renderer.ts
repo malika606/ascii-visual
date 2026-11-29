@@ -1,5 +1,5 @@
 import {pixelsToCells,outputSize,mp4OutputSize,MAX_RENDER_SIDE} from './pixels.ts';
-import {gridSize,pngOutputSize,videoOutputSize,VIDEO_CELLS} from './quality.ts';
+import {settingsGrid,pngOutputSize,videoOutputSize,VIDEO_CELLS} from './quality.ts';
 import type {Cell} from './pixels.ts';
 import {animate} from './motion.ts';
 import {creativeFrame,isCreativeMotion} from './creativeMotion.ts';
@@ -10,6 +10,7 @@ import {spatialBrailleCells} from './braille.ts';
 import {detailLight,detailMap} from './detail.ts';
 import {GlyphCoverage,markFont} from './coverage.ts';
 import {Compositor,compositeSettings} from './composite.ts';
+import {drawClassic} from './classic.ts';
 import {SourceCleanup} from './cleanup.ts';
 import {EffectsRenderer} from './effects.ts';
 import type {Settings} from './settings.ts';
@@ -20,6 +21,8 @@ export class Renderer {
   private canvas:HTMLCanvasElement;
   private effects=new EffectsRenderer();
   private cleanup=new SourceCleanup();
+  private textFrame:string|null=null;
+  getTextFrame(){return this.textFrame;}
   private coverage=new GlyphCoverage();
   private compositor=new Compositor();
   private detailCache?:{cells:Cell[];settings:Settings;cols:number;rows:number;edges?:Float32Array;dither?:Uint8Array};
@@ -29,7 +32,15 @@ export class Renderer {
     const size=options.videoResolution?videoOutputSize(w,h,side,even):even?mp4OutputSize(w,h,side):options.highResolution?pngOutputSize(w,h,side):outputSize(w,h,side);if(!size)throw Error('MP4 needs at least 2 × 2 output pixels.');const {canvas,ctx}=this;
     if(canvas.width!==size.width||canvas.height!==size.height){canvas.width=size.width;canvas.height=size.height;}
     const cleaned=this.cleanup.apply(frame,w,h,s,options.staticSource===true);
-    const {cols,rows}=gridSize(w,h,s.cell,options.budget??VIDEO_CELLS);
+    const {cols,rows}=settingsGrid(w,h,s,options.budget??VIDEO_CELLS);
+    this.textFrame=null;
+    if(s.classicText){
+      if(this.sample.width!==cols||this.sample.height!==rows){this.sample.width=cols;this.sample.height=rows;}
+      this.sc.clearRect(0,0,cols,rows);this.sc.imageSmoothingEnabled=true;this.sc.imageSmoothingQuality='high';this.sc.drawImage(cleaned,0,0,cols,rows);
+      this.textFrame=drawClassic(ctx,this.sc.getImageData(0,0,cols,rows).data,cols,rows,s);
+      if(s.backdrop==='transparent'&&(options.opaque||options.videoResolution)){ctx.globalCompositeOperation='destination-over';ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.globalCompositeOperation='source-over';}
+      this.cached=undefined;this.detailCache=undefined;return;
+    }
     const spatial=s.mode==='braille'&&s.brailleSampling!=='density',sampleW=spatial?cols*2:cols,sampleH=spatial?rows*4:rows;
     if(this.sample.width!==sampleW||this.sample.height!==sampleH){this.sample.width=sampleW;this.sample.height=sampleH;}
     let cells:Cell[];

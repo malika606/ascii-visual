@@ -34,12 +34,12 @@ export function validRamp(value:unknown):value is string{
   return typeof value==='string'&&Array.from(value).length>=1&&Array.from(value).length<=64&&value.trim().length>0&&!/[\p{C}\p{Zl}\p{Zp}]/u.test(value);
 }
 const ranges={cell:[2,32],contrast:[.5,2],saturation:[0,2],threshold:[0,100],tolerance:[0,100],speed:[.25,2]} as const;
-const optionalRanges={cleanupStrength:[0,100],cleanupTolerance:[2,50],focusX:[0,100],focusY:[0,100],focusWidth:[10,100],focusHeight:[10,100],sourceLevels:[0,100],sourceClarity:[0,100],motionIntensity:[0,100],motionDuration:[1,5],brightness:[50,250],gamma:[.5,2.5],shadows:[0,60],highlights:[-50,50],colorBoost:[50,200],glyphWeight:[400,700],coverageCompensation:[0,100],backdropOpacity:[0,100],backdropBlur:[0,100],backdropSaturation:[0,100],markOpacity:[0,100],density:[50,160],markSize:[50,130],edgeEmphasis:[0,100],ditherThreshold:[10,90],brailleThreshold:[10,90],shapeAngle:[0,180],shapeRelief:[0,100],glowRadius:[0,100],glowThreshold:[0,100],rgbAngle:[0,180],scanSpacing:[2,16],vignetteRadius:[0,100],postBlack:[0,254],postWhite:[1,255],postGamma:[.5,2.5],sharpen:[0,100],lightAmount:[0,100],lightX:[0,100],lightY:[0,100],lightRadius:[10,100],maskFeather:[0,50]} as const;
+const optionalRanges={textColumns:[20,300],textRows:[0,600],textBrightness:[-100,100],cleanupStrength:[0,100],cleanupTolerance:[2,50],focusX:[0,100],focusY:[0,100],focusWidth:[10,100],focusHeight:[10,100],sourceLevels:[0,100],sourceClarity:[0,100],motionIntensity:[0,100],motionDuration:[1,5],brightness:[50,250],gamma:[.5,2.5],shadows:[0,60],highlights:[-50,50],colorBoost:[50,200],glyphWeight:[400,700],coverageCompensation:[0,100],backdropOpacity:[0,100],backdropBlur:[0,100],backdropSaturation:[0,100],markOpacity:[0,100],density:[50,160],markSize:[50,130],edgeEmphasis:[0,100],ditherThreshold:[10,90],brailleThreshold:[10,90],shapeAngle:[0,180],shapeRelief:[0,100],glowRadius:[0,100],glowThreshold:[0,100],rgbAngle:[0,180],scanSpacing:[2,16],vignetteRadius:[0,100],postBlack:[0,254],postWhite:[1,255],postGamma:[.5,2.5],sharpen:[0,100],lightAmount:[0,100],lightX:[0,100],lightY:[0,100],lightRadius:[10,100],maskFeather:[0,50]} as const;
 const allowedEnums={cleanupMode:['auto','original','dim','simple','subject'],ditherAlgorithm:['bayer4','bayer8','floyd-steinberg','atkinson','noise','threshold'],brailleSampling:['spatial','density'],glyphMapping:['measured','ordered'],backdrop:['black','solid','source','blurred','transparent'],markBlend:['source-over','screen','multiply','overlay','soft-light','difference','lighten'],background:['dark','light','color'],effect:['none','reveal','wave','glimmer',...Object.keys(creativeMotionLabels)],mode:['glyph','dots','pixel','dither','braille','contours','stipple','led','hatch','particles','cross','diamond','lines','stud','voxel','disco','rgb-screen','ink-lines'],palette:['source','white','amber','paper','rose','ocean','sunset','ice','custom'],motionDirection:['up','down','left','right','outward','inward']} as const;
 const inRange=(v:unknown,min:number,max:number)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
 const hex=(v:unknown)=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const own=(o:object,k:string)=>Object.prototype.hasOwnProperty.call(o,k);
-const permitted=new Set([...Object.keys(ranges),...Object.keys(optionalRanges),...Object.keys(allowedEnums),'keyColor','backdropColor','gradientLow','gradientHigh','monochrome','motionLoop','invert','ramp','effects']);
+const permitted=new Set([...Object.keys(ranges),...Object.keys(optionalRanges),...Object.keys(allowedEnums),'keyColor','backdropColor','gradientLow','gradientHigh','monochrome','motionLoop','invert','ramp','effects','classicText','textInk']);
 export function validLook(value:unknown):value is Look{
   if(!value||typeof value!=='object')return false;
   const look=value as Record<string,unknown>;
@@ -51,6 +51,8 @@ export function validLook(value:unknown):value is Look{
   for(const [k,values] of Object.entries(allowedEnums))if((k==='background'||k==='effect'||s[k]!==undefined)&&!(values as readonly unknown[]).includes(s[k]))return false;
   if(!hex(s.keyColor)||!validRamp(s.ramp)||typeof s.monochrome!=='boolean')return false;
   for(const key of ['gradientLow','gradientHigh','backdropColor'])if(s[key]!==undefined&&!hex(s[key]))return false;
+  if(s.classicText!==undefined&&typeof s.classicText!=='boolean')return false;
+  if(s.textInk!==undefined&&s.textInk!=='auto'&&s.textInk!=='source'&&!hex(s.textInk))return false;
   if(s.invert!==undefined&&typeof s.invert!=='boolean')return false;
   if(s.motionLoop!==undefined&&typeof s.motionLoop!=='boolean')return false;
   if(s.effects!==undefined){

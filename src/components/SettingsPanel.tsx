@@ -1,8 +1,9 @@
 import {useEffect,useRef,useState} from 'react';
 import type {KeyboardEvent,PointerEvent} from 'react';
 import type {Settings,BackgroundMode} from '../engine/settings.ts';
-import {presets,interactivePreset} from '../engine/settings.ts';
+import {presets,interactivePreset,classicSettings,neutralCreativeSettings,demoStyle,type RenderMode} from '../engine/settings.ts';
 import {sameSettings,validRamp,surpriseLook,type Look} from '../engine/studio.ts';
+import {ClassicPanel} from './ClassicPanel.tsx';
 import {CleanupPanel} from './CleanupPanel.tsx';
 import {preserveCleanup} from '../engine/cleanup.ts';
 import {StyleLibrary} from './StyleLibrary.tsx';
@@ -18,9 +19,10 @@ type Tab=typeof tabs[number];
 const controls=[{key:'cell',label:'Detail',min:2,max:32,step:1,unit:' px'},{key:'contrast',label:'Contrast',min:.5,max:2,step:.05,unit:'×'},{key:'saturation',label:'Color intensity',min:0,max:2,step:.05,unit:'×'},{key:'threshold',label:'Dark threshold',min:0,max:100,step:1,unit:''}] as const;
 interface Props{
   settings:Settings;onChange:(s:Settings,style?:string)=>void;disabled:boolean;style:string;reduced:boolean;onReduced:(r:boolean)=>void;
+  grid:{cols:number;rows:number;limited:boolean}|null;ready:boolean;onCopyText:()=>void;onDownloadText:()=>void;onRecipe:()=>void;
   onAuto:()=>void;canUndo:boolean;canRedo:boolean;onUndo:()=>void;onRedo:()=>void;onGestureStart:()=>void;
 }
-export function SettingsPanel({settings,onChange,disabled,style,reduced,onReduced,canUndo,canRedo,onUndo,onRedo,onGestureStart,onAuto}:Props){
+export function SettingsPanel({settings,onChange,disabled,style,reduced,onReduced,canUndo,canRedo,onUndo,onRedo,onGestureStart,onAuto,grid,ready,onCopyText,onDownloadText,onRecipe}:Props){
   const [advanced,setAdvanced]=useState(false);
   const [tab,setTab]=useState<Tab>('Style'),[draft,setDraft]=useState(settings.ramp);
   const buttons=useRef<(HTMLButtonElement|null)[]>([]);
@@ -40,8 +42,17 @@ export function SettingsPanel({settings,onChange,disabled,style,reduced,onReduce
     e.preventDefault();setTab(tabs[next]);buttons.current[next]?.focus();
   }
   const beginGesture=(e:PointerEvent<HTMLElement>)=>{if(e.target instanceof HTMLInputElement&&e.target.type==='range')onGestureStart();};
+  if(settings.classicText)return <fieldset disabled={disabled} className="settings" onPointerDownCapture={beginGesture}>
+    <legend>Classic ASCII <span className="selected-style">Manual</span></legend>
+    <ClassicPanel settings={settings} onChange={onChange} grid={grid} ready={ready} onCopy={onCopyText} onText={onDownloadText} onRecipe={onRecipe}/>
+    <details className="advanced"><summary>Optional source cleanup</summary><CleanupPanel settings={settings} style={style} onChange={onChange}/></details>
+    <div className="history-actions"><button type="button" disabled={!canUndo} onClick={onUndo}>Undo</button><button type="button" disabled={!canRedo} onClick={onRedo}>Redo</button></div>
+    <SavedLooks look={look} onApply={choose}/>
+    <button type="button" className="mode-toggle wide" onClick={()=>{setAdvanced(false);setTab('Style');onChange(interactivePreset(demoStyle),demoStyle);}}>Presets &amp; creative tools →</button>
+  </fieldset>;
   return <fieldset disabled={disabled} className="settings" onPointerDownCapture={beginGesture}>
     <legend>{advanced?'Editor':'Presets'} <span className="selected-style">{style}{!sameSettings(settings,preserveCleanup(settings,interactivePreset(style)))?' · adjusted':''}</span></legend>
+    <button type="button" className="mode-toggle wide" onClick={()=>onChange(classicSettings(),demoStyle)}>← Classic ASCII</button>
     <div className="editor-mode-switch"><button type="button" className="mode-toggle" aria-expanded={advanced} aria-controls="advanced-editor-tools" onClick={()=>{setAdvanced(v=>!v);setTab('Style');}}>{advanced?'← Back to presets':'Advanced editor →'}</button><p className="hint">{advanced?'All styling tools · changes are kept when you return.':'Want more control? Open all styling tools.'}</p></div>
     <CleanupPanel settings={settings} style={style} onChange={onChange}/>
     <div className="history-actions" hidden={!advanced}><button type="button" disabled={!canUndo} onClick={onUndo} title="Ctrl / Cmd + Z">Undo</button><button type="button" disabled={!canRedo} onClick={onRedo} title="Ctrl / Cmd + Shift + Z">Redo</button><button type="button" onClick={()=>choose(surpriseLook(look))}>Surprise me</button></div>
@@ -50,10 +61,12 @@ export function SettingsPanel({settings,onChange,disabled,style,reduced,onReduce
     </div>
     <div role={advanced?'tabpanel':undefined} id="studio-panel-Style" aria-labelledby={advanced?'studio-tab-Style':undefined} hidden={advanced&&tab!=='Style'}>
       <StyleLibrary advanced={advanced} style={style} onSelect={name=>onChange(preserveCleanup(settings,interactivePreset(name)),name)}/>
-      <div hidden={!advanced}><SavedLooks look={look} onApply={choose}/></div>
+      <div hidden={!advanced}><SavedLooks look={look} onApply={choose}/><button type="button" className="wide" onClick={onRecipe}>Save settings JSON</button></div>
     </div>
     <div id="advanced-editor-tools" hidden={!advanced}>
     <div role="tabpanel" id="studio-panel-Adjust" aria-labelledby="studio-tab-Adjust" hidden={tab!=='Adjust'}>
+      <button type="button" className="wide" onClick={()=>onChange(neutralCreativeSettings(),'Fine')}>Start from neutral</button>
+      <label className="select">Render mode<select aria-label="Render mode" value={settings.mode??'glyph'} onChange={e=>onChange({...settings,mode:e.target.value as RenderMode})}>{['glyph','dots','pixel','dither','braille','contours','stipple','led','hatch','particles','cross','diamond','lines','stud','voxel','disco','rgb-screen','ink-lines'].map(mode=><option key={mode} value={mode}>{mode}</option>)}</select></label>
       {range(controls[0])}<p className="hint" id="detail-help">Smaller marks = more detail.</p><GlyphPanel settings={settings} onChange={onChange}/>{range(controls[1])}{range(controls[2])}<TonalPanel settings={settings} onChange={onChange} onAuto={onAuto}/>
       {(!settings.mode||settings.mode==='glyph')&&<>
         <label className="select">Characters<select aria-label="Characters" value={chosen} onChange={e=>{const key=e.target.value;const ramp=key==='custom'?' .:+#@':ramps[key as keyof typeof ramps]??presets[style].ramp;onChange({...settings,ramp});}}>{!Object.values(ramps).includes(presets[style].ramp)&&<option value="preset">{style} original</option>}{Object.entries(ramps).map(([name,chars])=><option key={name} value={name}>{name} · {chars}</option>)}<option value="custom">Custom</option></select></label>
