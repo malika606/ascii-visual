@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import type {KeyboardEvent,PointerEvent} from 'react';
 import type {Settings,BackgroundMode} from '../engine/settings.ts';
-import {presets} from '../engine/settings.ts';
+import {presets,interactivePreset} from '../engine/settings.ts';
 import {sameSettings,validRamp,surpriseLook,type Look} from '../engine/studio.ts';
 import {CleanupPanel} from './CleanupPanel.tsx';
 import {preserveCleanup} from '../engine/cleanup.ts';
@@ -41,7 +41,7 @@ export function SettingsPanel({settings,onChange,disabled,style,reduced,onReduce
   }
   const beginGesture=(e:PointerEvent<HTMLElement>)=>{if(e.target instanceof HTMLInputElement&&e.target.type==='range')onGestureStart();};
   return <fieldset disabled={disabled} className="settings" onPointerDownCapture={beginGesture}>
-    <legend>{advanced?'Editor':'Presets'} <span className="selected-style">{style}{!sameSettings(settings,presets[style])?' · adjusted':''}</span></legend>
+    <legend>{advanced?'Editor':'Presets'} <span className="selected-style">{style}{!sameSettings(settings,preserveCleanup(settings,interactivePreset(style)))?' · adjusted':''}</span></legend>
     <div className="editor-mode-switch"><button type="button" className="mode-toggle" aria-expanded={advanced} aria-controls="advanced-editor-tools" onClick={()=>{setAdvanced(v=>!v);setTab('Style');}}>{advanced?'← Back to presets':'Advanced editor →'}</button><p className="hint">{advanced?'All styling tools · changes are kept when you return.':'Want more control? Open all styling tools.'}</p></div>
     <CleanupPanel settings={settings} onChange={onChange}/>
     <div className="history-actions" hidden={!advanced}><button type="button" disabled={!canUndo} onClick={onUndo} title="Ctrl / Cmd + Z">Undo</button><button type="button" disabled={!canRedo} onClick={onRedo} title="Ctrl / Cmd + Shift + Z">Redo</button><button type="button" onClick={()=>choose(surpriseLook(look))}>Surprise me</button></div>
@@ -49,7 +49,7 @@ export function SettingsPanel({settings,onChange,disabled,style,reduced,onReduce
       {tabs.map((name,i)=><button key={name} type="button" role="tab" id={'studio-tab-'+name} aria-controls={'studio-panel-'+name} aria-selected={tab===name} tabIndex={tab===name?0:-1} ref={el=>{buttons.current[i]=el;}} onClick={()=>setTab(name)} onKeyDown={e=>tabKey(e,i)}>{name}</button>)}
     </div>
     <div role={advanced?'tabpanel':undefined} id="studio-panel-Style" aria-labelledby={advanced?'studio-tab-Style':undefined} hidden={advanced&&tab!=='Style'}>
-      <StyleLibrary advanced={advanced} style={style} onSelect={name=>onChange(preserveCleanup(settings,presets[name]),name)}/>
+      <StyleLibrary advanced={advanced} style={style} onSelect={name=>onChange(preserveCleanup(settings,interactivePreset(name)),name)}/>
       <div hidden={!advanced}><SavedLooks look={look} onApply={choose}/></div>
     </div>
     <div id="advanced-editor-tools" hidden={!advanced}>

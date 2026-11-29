@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {presets,styleDescriptions,featuredPresets,featuredCaptions} from '../engine/settings.ts';
+import {presets,styleDescriptions,featuredPresets,featuredCaptions,interactivePreset} from '../engine/settings.ts';
 import {Renderer} from '../engine/renderer.ts';
 import {demoFile} from '../media/demo.ts';
 import {loadSource,type Source} from '../media/source.ts';
@@ -22,7 +22,7 @@ export function StyleLibrary({style,onSelect,advanced}:{style:string;onSelect:(n
         const canvas=document.createElement('canvas'),renderer=new Renderer(canvas);
         for(const name of names){
           if(cancelled)return;
-          const preset=presets[name];
+          const preset=interactivePreset(name);
           renderer.draw(source,source.width,source.height,preset,3,true,Math.max(source.width,source.height),false,{budget:24000,staticSource:true});
           const url=canvas.toDataURL('image/png');
           setThumbs(prev=>({...prev,[name]:url}));
@@ -44,6 +44,6 @@ export function StyleLibrary({style,onSelect,advanced}:{style:string;onSelect:(n
       </button>)}
     </div>
     {advanced&&<button type="button" className="style-expand" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?'Show essentials':`Browse all ${names.length} styles`}</button>}
-    <p className="hint style-description">{styleDescriptions[style]}</p>{!advanced&&<p className="hint preset-preview-note">Thumbnails use a representative demo frame and each recipe's actual settings.</p>}
+    <p className="hint style-description">{styleDescriptions[style]}</p>{!advanced&&<p className="hint preset-preview-note">Thumbnails use the demo frame with automatic background cleanup and each recipe's actual settings.</p>}
   </div>;
 }
