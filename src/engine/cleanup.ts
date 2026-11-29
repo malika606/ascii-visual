@@ -48,7 +48,7 @@ export function simpleBackgroundMask(data:Uint8ClampedArray,w:number,h:number,to
 export function focusMask(w:number,h:number,s:ReturnType<typeof cleanupSettings>){
  const mask=new Uint8ClampedArray(w*h),cx=s.focusX/100,cy=s.focusY/100,rx=Math.max(.05,s.focusWidth/200),ry=Math.max(.05,s.focusHeight/200);
  // Subject mode has a soft 10% edge; Dim has a wider transition and retains some background.
- const dim=s.cleanupMode==='dim',feather=dim?.36:.10,amount=clamp(s.cleanupStrength/100)*(dim?.8:1);
+ const dim=s.cleanupMode==='dim',feather=dim ? .36 : .10,amount=clamp(s.cleanupStrength/100)*(dim ? .8 : 1);
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   const d=Math.hypot(((x+.5)/w-cx)/rx,((y+.5)/h-cy)/ry);
   const t=clamp((d-(1-feather))/feather),smooth=t*t*(3-2*t);
