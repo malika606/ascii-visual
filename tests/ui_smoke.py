@@ -49,6 +49,26 @@ with sync_playwright() as p,tempfile.TemporaryDirectory() as tmp:
     page.get_by_role('tab',name='Color',exact=True).click()
     expect(page.get_by_role('slider',name='Mark opacity',exact=True)).to_have_value('60')
     page.get_by_role('tab',name='Style',exact=True).click();page.get_by_role('button',name='Bloom',exact=True).click()
+    # Foreground cleanup is visible even in the simple editor and survives style changes.
+    page.get_by_role('button',name='← Back to presets',exact=True).click()
+    gallery.get_by_role('button',name='Soft Hybrid',exact=True).click()
+    art=page.get_by_label('Rendered ASCII artwork',exact=True)
+    base=art.evaluate('(c)=>c.toDataURL()')
+    focus=page.get_by_role('combobox',name='Subject focus',exact=True)
+    focus.select_option('subject')
+    page.get_by_role('slider',name='Focus width',exact=True).fill('40')
+    assert art.evaluate('(c)=>c.toDataURL()')!=base
+    gallery.get_by_role('button',name='Bright Mono',exact=True).click()
+    expect(focus).to_have_value('subject')
+    expect(page.get_by_role('slider',name='Focus width',exact=True)).to_have_value('40')
+    gallery.get_by_role('button',name='Soft Hybrid',exact=True).click()
+    page.get_by_role('button',name='Reset cleanup',exact=True).click()
+    expect(focus).to_have_value('original')
+    assert art.evaluate('(c)=>c.toDataURL()')==base
+    page.get_by_role('button',name='Advanced editor →',exact=True).click()
+    page.get_by_role('tab',name='Style',exact=True).click()
+    page.get_by_role('button',name='Bloom',exact=True).click()
+    print('PASS subject cleanup, shared backdrop, preset persistence and reset',flush=True)
     print('PASS preset-first default, Hybrid, advanced toggle, retained render/settings and mobile layout',flush=True)
     load_bouquet(page)
     def tab(name):
