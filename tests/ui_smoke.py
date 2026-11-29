@@ -7,6 +7,7 @@ BASE=os.environ.get('ASCII_TEST_URL','http://localhost:5173');FIXTURES=pathlib.P
 with sync_playwright() as p,tempfile.TemporaryDirectory() as tmp:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or None,args=['--no-sandbox','--autoplay-policy=no-user-gesture-required']);page=browser.new_page(accept_downloads=True,viewport={'width':1280,'height':900});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     open_ui(page);page.get_by_role('button',name='MAKE IT ASCII').click();expect(page.get_by_role('heading',name='ASCII Visual.')).to_be_visible();expect(page.locator('.status')).to_have_text('Source ready.');expect(page.get_by_text('ASCII Visual — shrek.gif',exact=True)).to_be_visible();expect(page.locator('canvas')).to_be_visible();expect(page.get_by_role('button',name='Download',exact=True)).to_be_enabled()
+    expect(page.get_by_role('combobox',name='Subject focus',exact=True)).to_have_value('auto')
     # The default workspace is deliberately preset-first; advanced tools are opt-in.
     gallery=page.locator('.style-grid')
     expect(gallery.get_by_role('button')).to_have_count(8)
@@ -26,6 +27,7 @@ with sync_playwright() as p,tempfile.TemporaryDirectory() as tmp:
     # Native 384px source: a 4–5px cell fits well within Auto's existing 24k budget.
     for name in ['Soft Hybrid','Bright Mono','Noir Film','Warm Print','Matrix Glow','Amber Signal','Vapor Drift','RGB Screen']:
         gallery.get_by_role('button',name=name,exact=True).click()
+        expect(page.get_by_role('combobox',name='Subject focus',exact=True)).to_have_value('auto')
         text=page.locator('.stage-meta span').first.inner_text();assert int(text.split('·')[1].strip().split(' ')[0])>=120,(name,text)
     print('PASS supplied GIF demo, frame seeking, grayscale and >=120-column featured preview',flush=True)
     gallery.get_by_role('button',name='Bright Mono',exact=True).click()
@@ -52,6 +54,7 @@ with sync_playwright() as p,tempfile.TemporaryDirectory() as tmp:
     # Foreground cleanup is visible even in the simple editor and survives style changes.
     page.get_by_role('button',name='← Back to presets',exact=True).click()
     gallery.get_by_role('button',name='Soft Hybrid',exact=True).click()
+    page.get_by_role('combobox',name='Subject focus',exact=True).select_option('original')
     art=page.get_by_label('Rendered ASCII artwork',exact=True)
     base=art.evaluate('(c)=>c.toDataURL()')
     focus=page.get_by_role('combobox',name='Subject focus',exact=True)
@@ -87,6 +90,24 @@ with sync_playwright() as p,tempfile.TemporaryDirectory() as tmp:
     }""")
     assert result['border']==[0,0,0,255] and result['subject']==[54,183,102,255],result
     assert result['restored']==[240,240,240,255] and result['alpha']==0 and result['visible'],result
+    # Run the actual shared renderer with auto cleanup in every existing recipe.
+    all_styles=page.evaluate("""async ()=>{
+      const {Renderer}=await import('/src/engine/renderer.ts');
+      const {presets,interactivePreset}=await import('/src/engine/settings.ts');
+      const source=document.createElement('canvas');source.width=160;source.height=120;
+      const ctx=source.getContext('2d');ctx.fillStyle='#e0e0e0';ctx.fillRect(0,0,160,120);ctx.fillStyle='#2ea650';ctx.fillRect(45,25,70,75);
+      const out=document.createElement('canvas'),r=new Renderer(out),checks=[];
+      for(const name of Object.keys(presets)){
+        const p=interactivePreset(name);
+        r.draw(source,160,120,{...p,cleanupMode:'original'},0,true,160,false,{staticSource:true});
+        const before=out.toDataURL();
+        r.draw(source,160,120,p,0,true,160,false,{staticSource:true});
+        checks.push({name,active:p.cleanupMode==='auto',changed:before!==out.toDataURL()});
+      }
+      return checks;
+    }""")
+    assert len(all_styles)==37 and all(x['active'] and x['changed'] for x in all_styles),all_styles
+    print('PASS automatic background cleanup changes actual rendering for all 37 recipes',flush=True)
     print('PASS synthetic background removal in actual shared compositor and alpha render',flush=True)
     print('PASS subject cleanup, shared backdrop, preset persistence and reset',flush=True)
     print('PASS preset-first default, Hybrid, advanced toggle, retained render/settings and mobile layout',flush=True)

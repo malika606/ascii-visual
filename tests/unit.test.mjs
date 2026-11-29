@@ -303,3 +303,23 @@ test('edge-connected cleanup removes plain background without deleting enclosed 
  assert.equal(next.cleanupMode,'subject');assert.equal(next.focusWidth,50);assert.equal(next.cell,presets.Bloom.cell);
  assert.ok(validLook({style:'Bloom',settings:next}));assert.ok(!validLook({style:'Bloom',settings:{...next,focusWidth:101}}));
 });
+
+import {automaticBackgroundMask} from '../src/engine/cleanup.ts';
+import {interactivePreset,demoSettings} from '../src/engine/settings.ts';
+test('all interactive presets enable auto cleanup, while original override and alpha are preserved',()=>{
+ for(const name of Object.keys(presets)){
+   const p=interactivePreset(name);assert.equal(p.cleanupMode,'auto');
+   assert.ok(validLook({style:name,settings:p}));
+   assert.equal(preserveCleanup({...p,cleanupMode:'original'},interactivePreset('Fine')).cleanupMode,'original');
+ }
+ assert.equal(demoSettings.cleanupMode,'auto');
+ const w=20,h=20,data=new Uint8ClampedArray(w*h*4);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)data.set(x>=5&&x<15&&y>=4&&y<16?[20,140,40,255]:[240,240,240,255],(y*w+x)*4);
+ const settings=cleanupSettings(interactivePreset('Fine'));
+ const mask=automaticBackgroundMask(data,w,h,settings);assert.equal(mask[0],0);assert.equal(mask[10*w+10],255);
+ const flat=new Uint8ClampedArray(w*h*4).fill(255);
+ const dim=automaticBackgroundMask(flat,w,h,settings);assert.ok(dim[0]>=100&&dim[0]<255);assert.equal(dim[10*w+10],255);
+ for(let i=0;i<20;i++)data[i*4+3]=0;
+ assert.ok(automaticBackgroundMask(data,w,h,settings).every(v=>v===255));
+ assert.ok(automaticBackgroundMask(flat,w,h,{...settings,cleanupStrength:0}).every(v=>v===255));
+});

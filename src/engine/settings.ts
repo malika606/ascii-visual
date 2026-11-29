@@ -11,7 +11,7 @@ export type RenderMode = GeometricMode | 'glyph' | 'dots' | 'pixel' | 'dither' |
 export type StylePalette = 'source' | 'white' | 'amber' | 'paper' | 'rose' | 'ocean' | 'sunset' | 'ice' | 'custom';
 export type VisualEffects = {glow:number;rgbSplit:number;scanlines:number;grain:number;distortion:number;vignette:number};
 export const noEffects:VisualEffects={glow:0,rgbSplit:0,scanlines:0,grain:0,distortion:0,vignette:0};
-export type CleanupMode='original'|'dim'|'simple'|'subject';
+export type CleanupMode='auto'|'original'|'dim'|'simple'|'subject';
 export interface Settings { cleanupMode?:CleanupMode; cleanupStrength?:number; cleanupTolerance?:number; focusX?:number; focusY?:number; focusWidth?:number; focusHeight?:number; sourceLevels?:number; sourceClarity?:number; backdropSaturation?:number; maskFeather?:number; glowRadius?:number; glowThreshold?:number; rgbAngle?:number; scanSpacing?:number; vignetteRadius?:number; postBlack?:number; postWhite?:number; postGamma?:number; sharpen?:number; lightAmount?:number; lightX?:number; lightY?:number; lightRadius?:number; shapeAngle?:number; shapeRelief?:number; ditherAlgorithm?:DitherAlgorithm; ditherThreshold?:number; brailleSampling?:BrailleSampling; brailleThreshold?:number; glyphMapping?:'measured'|'ordered'; density?:number; markSize?:number; edgeEmphasis?:number; backdrop?:BackdropMode; backdropColor?:string; backdropOpacity?:number; backdropBlur?:number; markOpacity?:number; markBlend?:MarkBlend; coverageCompensation?:number; brightness?:number; gamma?:number; shadows?:number; highlights?:number; colorBoost?:number; glyphWeight?:number; invert?:boolean; motionIntensity?:number; motionDuration?:number; motionLoop?:boolean; motionDirection?:MotionDirection; mode?: RenderMode; palette?: StylePalette; gradientLow?:string; gradientHigh?:string; effects?:VisualEffects; background: BackgroundMode; keyColor: string; tolerance: number; cell: number; contrast: number; saturation: number; threshold: number; speed: number; effect: Effect; ramp: string; monochrome: boolean }
 export const presets: Record<string, Settings> = {
   Bloom: {background:'dark',keyColor:'#ffffff',tolerance:30,cell:9,contrast:1.25,saturation:1.5,threshold:16,speed:1,effect:'reveal',ramp:'.:-=+*oO#@',monochrome:false},
@@ -69,4 +69,7 @@ export const featuredPresets=['Soft Hybrid','Bright Mono','Noir Film','Warm Prin
 export const featuredCaptions:Record<string,string>={'Noir Film':'Cinema · monochrome','Matrix Glow':'Code · CRT','Vapor Drift':'Chromatic · neon','Warm Print':'Ink · vintage paper','RGB Screen':'Phosphor · RGB dots','Soft Hybrid':'Rich colors · soft texture','Bright Mono':'Classic · bright ASCII','Amber Signal':'Amber · luminous lines'};
 
 export const demoStyle='Noir Film';
-export const demoSettings={...presets[demoStyle]};
+// Interactive preset selection starts with automatic background cleanup. Raw recipes
+// remain neutral for existing saved looks and explicit renderer calls.
+export function interactivePreset(name:string):Settings{return {...presets[name],cleanupMode:'auto'};}
+export const demoSettings=interactivePreset(demoStyle);

@@ -6,7 +6,7 @@ export function cleanupSettings(s:Settings){
 export function preserveCleanup(current:Settings,next:Settings):Settings{
  const patch:Partial<Settings>={};
  for(const k of Object.keys(cleanupDefaults) as (keyof typeof cleanupDefaults)[]){if(current[k]!==undefined)Object.assign(patch,{[k]:current[k]});}
- return {...next,...patch};
+ return {...next,cleanupMode:current.cleanupMode??next.cleanupMode??'original',...patch};
 }
 const clamp=(v:number,min=0,max=1)=>Math.max(min,Math.min(max,v));
 type RGB=[number,number,number];
@@ -56,6 +56,29 @@ export function focusMask(w:number,h:number,s:ReturnType<typeof cleanupSettings>
  }
  return mask;
 }
+// Conservative automatic cleanup: existing alpha is respected; only confidently
+// uniform corner colors may be removed. Otherwise dim a broad central area.
+// No semantic recognition, tracking or model download.
+export function automaticBackgroundMask(data:Uint8ClampedArray,w:number,h:number,s:ReturnType<typeof cleanupSettings>){
+ const n=w*h,full=()=>new Uint8ClampedArray(n).fill(255);
+ if(!n||s.cleanupStrength===0)return full();
+ let transparent=0;for(let i=0;i<n;i++)if(data[i*4+3]<32)transparent++;
+ if(transparent/n>.02)return full();
+ const colors=cornerColors(data,w,h),limit=Math.min(28,s.cleanupTolerance*2.55);
+ const consensus=colors.some(c=>colors.filter(k=>distance(k,c)<=limit).length>=3);
+ if(consensus){
+   const candidate=simpleBackgroundMask(data,w,h,Math.min(11,s.cleanupTolerance),100);
+   let removed=0,centerLost=0,centerCount=0;
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+     const loss=1-candidate[y*w+x]/255;removed+=loss;
+     if(x>=w*.35&&x<w*.65&&y>=h*.25&&y<h*.75){centerLost+=loss;centerCount++;}
+   }
+   if(removed/n>=.08&&removed/n<=.82&&centerLost/Math.max(1,centerCount)<.18){
+     return Uint8ClampedArray.from(candidate,v=>255-(255-v)*clamp(s.cleanupStrength/100));
+   }
+ }
+ return focusMask(w,h,{...s,cleanupMode:'dim',cleanupStrength:Math.min(75,s.cleanupStrength)});
+}
 export class SourceCleanup{
  private analysis?:HTMLCanvasElement;
  private matte?:HTMLCanvasElement;
@@ -69,10 +92,11 @@ export class SourceCleanup{
   const scale=Math.min(1,320/Math.max(w,h)),mw=Math.max(1,Math.round(w*scale)),mh=Math.max(1,Math.round(h*scale));
   const m=this.matte??=document.createElement('canvas');if(m.width!==mw||m.height!==mh){m.width=mw;m.height=mh;}
   const mc=m.getContext('2d')!;let alpha:Uint8ClampedArray;
-  if(s.cleanupMode==='simple'){
+  if(s.cleanupMode==='simple'||s.cleanupMode==='auto'){
    const a=this.analysis??=document.createElement('canvas');if(a.width!==mw||a.height!==mh){a.width=mw;a.height=mh;}
    const ac=a.getContext('2d',{willReadFrequently:true})!;ac.clearRect(0,0,mw,mh);ac.drawImage(frame,0,0,mw,mh);
-   alpha=simpleBackgroundMask(ac.getImageData(0,0,mw,mh).data,mw,mh,s.cleanupTolerance,s.cleanupStrength);
+   const pixels=ac.getImageData(0,0,mw,mh).data;
+   alpha=s.cleanupMode==='auto'?automaticBackgroundMask(pixels,mw,mh,s):simpleBackgroundMask(pixels,mw,mh,s.cleanupTolerance,s.cleanupStrength);
   }else alpha=focusMask(mw,mh,s);
   const image=mc.createImageData(mw,mh);for(let i=0;i<alpha.length;i++)image.data[i*4+3]=alpha[i];mc.putImageData(image,0,0);
   const b=this.result??=document.createElement('canvas'),ratio=Math.min(1,3840/Math.max(w,h)),bw=Math.max(1,Math.round(w*ratio)),bh=Math.max(1,Math.round(h*ratio));

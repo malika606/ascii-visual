@@ -18,6 +18,7 @@ with sync_playwright() as p:
     page.set_viewport_size({'width':1440,'height':900})
     page.get_by_role('button',name='Advanced editor →',exact=True).click()
     page.screenshot(path=str(folder/'studio-advanced-desktop.png'),full_page=True)
+    page.get_by_role('combobox',name='Subject focus',exact=True).select_option('original')
     load_bouquet(page)
     page.get_by_role('button',name='Bloom',exact=True).click()
     # Same source, same settings, only measured ink compensation changes.
