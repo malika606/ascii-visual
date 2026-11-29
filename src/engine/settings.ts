@@ -78,3 +78,5 @@ export const demoSettings=interactivePreset(demoStyle);
 // background removal, motion or effects; all choices are explicit.
 export const classicRamps={Standard:' .:-=+*#%@',Fine:' .,:;irsXA253hMHGS#9B&@',Blocks:' ░▒▓█',Binary:' 01',Minimal:' .#'} as const;
 export function classicSettings():Settings{return {...presets.Fine,classicText:true,textColumns:100,textRows:0,textBrightness:0,textInk:'auto',mode:'glyph',ramp:classicRamps.Standard,contrast:1,saturation:0,threshold:0,glyphWeight:400,background:'dark',backdrop:'transparent',backdropColor:'#ffffff',cleanupMode:'original',invert:false,effect:'none',effects:{...noEffects}};}
+
+export function neutralCreativeSettings():Settings{return {...presets.Fine,mode:'glyph',palette:'source',ramp:classicRamps.Standard,contrast:1,saturation:1,threshold:0,cleanupMode:'original',backdrop:'black',effect:'none',effects:{...noEffects}};}

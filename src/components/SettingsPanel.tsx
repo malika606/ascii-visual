@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import type {KeyboardEvent,PointerEvent} from 'react';
 import type {Settings,BackgroundMode} from '../engine/settings.ts';
-import {presets,interactivePreset,classicSettings,demoStyle,type RenderMode} from '../engine/settings.ts';
+import {presets,interactivePreset,classicSettings,neutralCreativeSettings,demoStyle,type RenderMode} from '../engine/settings.ts';
 import {sameSettings,validRamp,surpriseLook,type Look} from '../engine/studio.ts';
 import {ClassicPanel} from './ClassicPanel.tsx';
 import {CleanupPanel} from './CleanupPanel.tsx';
@@ -65,6 +65,7 @@ export function SettingsPanel({settings,onChange,disabled,style,reduced,onReduce
     </div>
     <div id="advanced-editor-tools" hidden={!advanced}>
     <div role="tabpanel" id="studio-panel-Adjust" aria-labelledby="studio-tab-Adjust" hidden={tab!=='Adjust'}>
+      <button type="button" className="wide" onClick={()=>onChange(neutralCreativeSettings(),'Fine')}>Start from neutral</button>
       <label className="select">Render mode<select aria-label="Render mode" value={settings.mode??'glyph'} onChange={e=>onChange({...settings,mode:e.target.value as RenderMode})}>{['glyph','dots','pixel','dither','braille','contours','stipple','led','hatch','particles','cross','diamond','lines','stud','voxel','disco','rgb-screen','ink-lines'].map(mode=><option key={mode} value={mode}>{mode}</option>)}</select></label>
       {range(controls[0])}<p className="hint" id="detail-help">Smaller marks = more detail.</p><GlyphPanel settings={settings} onChange={onChange}/>{range(controls[1])}{range(controls[2])}<TonalPanel settings={settings} onChange={onChange} onAuto={onAuto}/>
       {(!settings.mode||settings.mode==='glyph')&&<>

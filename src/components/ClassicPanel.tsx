@@ -1,9 +1,10 @@
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import {classicRamps,classicSettings,type Settings} from '../engine/settings.ts';
 import {validRamp} from '../engine/studio.ts';
 const inks=[['Auto','auto'],['White','#ffffff'],['Black','#000000'],['Mint','#ccffdd'],['Green','#39ff55'],['Amber','#ffb000'],['Cyan','#00cbe8'],['Pink','#fa63cb'],['Source colors','source']] as const;
 export function ClassicPanel({settings:s,onChange,grid,onCopy,onText,onRecipe,ready}:{settings:Settings;onChange:(s:Settings)=>void;grid:{cols:number;rows:number;limited:boolean}|null;onCopy:()=>void;onText:()=>void;onRecipe:()=>void;ready:boolean}){
- const [custom,setCustom]=useState(false);
+ const [custom,setCustom]=useState(false),[draft,setDraft]=useState(s.ramp);
+ useEffect(()=>setDraft(s.ramp),[s.ramp]);
  const patch=(p:Partial<Settings>)=>onChange({...s,...p});
  const rampName=Object.entries(classicRamps).find(([,r])=>r===s.ramp)?.[0]??'Custom';
  const range=(label:string,value:number,min:number,max:number,update:(v:number)=>void,suffix='')=><label className="range"><span>{label}<output>{value}{suffix}</output></span><input aria-label={label} type="range" min={min} max={max} step={1} value={value} onChange={e=>update(Number(e.target.value))}/></label>;
@@ -15,7 +16,8 @@ export function ClassicPanel({settings:s,onChange,grid,onCopy,onText,onRecipe,re
   {(s.textRows??0)>0&&range('Output rows',s.textRows??46,1,600,v=>patch({textRows:v}),' rows')}
   {grid&&<p className="hint" aria-label="Actual character grid">{grid.cols} × {grid.rows} · {(grid.cols*grid.rows).toLocaleString()} cells{grid.limited?' · quality cap':''}</p>}
   <label className="select">Character ramp<select aria-label="Character ramp" value={custom?'Custom':rampName} onChange={e=>{const name=e.target.value;setCustom(name==='Custom');if(name!=='Custom')patch({ramp:classicRamps[name as keyof typeof classicRamps]});}}>{Object.keys(classicRamps).map(name=><option key={name}>{name}</option>)}<option>Custom</option></select></label>
-  {(custom||rampName==='Custom')&&<label className="select">Custom ramp<input aria-label="Custom ramp" value={s.ramp} maxLength={64} onChange={e=>{if(validRamp(e.target.value))patch({ramp:e.target.value});}}/></label>}
+  {(custom||rampName==='Custom')&&<label className="select">Custom ramp<input aria-label="Custom ramp" value={draft} maxLength={128} onChange={e=>setDraft(e.target.value)}/></label>}
+  {(custom||rampName==='Custom')&&<button type="button" disabled={!validRamp(draft)||draft===s.ramp} onClick={()=>patch({ramp:draft})}>Apply ramp</button>}
   <p className="hint">Light to dense, from left to right: <code>{s.ramp}</code></p>
   {range('Classic contrast',Math.round(s.contrast*100),50,200,v=>patch({contrast:v/100}),'%')}
   {range('Classic brightness',s.textBrightness??0,-100,100,v=>patch({textBrightness:v}))}

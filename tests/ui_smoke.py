@@ -13,6 +13,20 @@ with sync_playwright() as p,tempfile.TemporaryDirectory() as tmp:
     expect(page.get_by_role('button',name='Download .txt',exact=True)).to_be_enabled()
     with page.expect_download() as d:page.get_by_role('button',name='Download .txt',exact=True).click()
     text=pathlib.Path(d.value.path()).read_text();assert len(text.splitlines())==36 and all(len(row)==100 for row in text.splitlines())
+    # Exercise polarity and alpha on a square source without touching the live demo.
+    classic_result=page.evaluate("""async ()=>{
+      const {Renderer}=await import('/src/engine/renderer.ts');
+      const {classicSettings}=await import('/src/engine/settings.ts');
+      const source=document.createElement('canvas');source.width=source.height=736;
+      const c=source.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,736,736);c.fillStyle='#000';c.fillRect(184,184,368,368);
+      const out=document.createElement('canvas'),r=new Renderer(out),s=classicSettings();
+      r.draw(source,736,736,s,0,true,736);
+      const a=r.getTextFrame().split('\\n'),alpha=out.getContext('2d').getImageData(368,368,1,1).data[3];
+      r.draw(source,736,736,{...s,backdrop:'solid'},0,true,736);
+      const b=r.getTextFrame().split('\\n');
+      return {cols:a[0].length,rows:a.length,light:a[0][0],dark:a[23][50],paperLight:b[0][0],paperDark:b[23][50],alpha};
+    }""")
+    assert classic_result=={'cols':100,'rows':46,'light':'@','dark':' ','paperLight':' ','paperDark':'@','alpha':0},classic_result
     page.get_by_role('combobox',name='Row density',exact=True).select_option('manual')
     page.get_by_role('slider',name='Output rows',exact=True).fill('46')
     with page.expect_download() as d:page.get_by_role('button',name='Download .txt',exact=True).click()
@@ -21,7 +35,7 @@ with sync_playwright() as p,tempfile.TemporaryDirectory() as tmp:
     recipe=json.loads(pathlib.Path(d.value.path()).read_text());assert recipe['settings']['textRows']==46 and recipe['settings']['classicText']
     page.get_by_role('button',name='Presets & creative tools →',exact=True).click()
     expect(page.get_by_role('combobox',name='Subject focus',exact=True)).to_have_value('auto')
-    # The default workspace is deliberately preset-first; advanced tools are opt-in.
+    # The creative workspace retains its preset-first layout; advanced tools are opt-in.
     gallery=page.locator('.style-grid')
     expect(gallery.get_by_role('button')).to_have_count(8)
     expect(gallery.locator('img')).to_have_count(8,timeout=15000)
