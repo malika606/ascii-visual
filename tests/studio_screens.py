@@ -10,6 +10,8 @@ with sync_playwright() as p:
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     open_ui(page);page.get_by_role('button',name='MAKE IT ASCII').click()
     expect(page.locator('.status')).to_have_text('Source ready.')
+    page.screenshot(path=str(folder/'classic-desktop.png'),full_page=True)
+    page.get_by_role('button',name='Presets & creative tools →',exact=True).click()
     expect(page.locator('.style-grid img')).to_have_count(8,timeout=15000)
     page.screenshot(path=str(folder/'studio-desktop.png'),full_page=True)
     for w,h in [(390,844),(320,568)]:

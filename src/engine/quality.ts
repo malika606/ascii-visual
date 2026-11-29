@@ -1,3 +1,4 @@
+import type {Settings} from './settings.ts';
 import {fitSize, MAX_RENDER_SIDE} from './pixels.ts';
 export type PreviewQuality = 'auto' | 'fast' | 'high';
 export const MIN_CELL = 2, MAX_CELL = 32;
@@ -15,6 +16,18 @@ export function gridSize(w:number,h:number,cell:number,budget=PNG_CELLS){
   const cols=Math.max(1,Math.min(limit,Math.floor(requestedCols*factor)));
   const rows=Math.max(1,Math.min(Math.floor(limit/cols),Math.floor(requestedRows*factor)));
   return {cols,rows,limited:cols!==requestedCols||rows!==requestedRows};
+}
+// Explicit column count is independent of source pixel dimensions. Auto rows
+// use a nominal 0.46 character width-to-line-height ratio.
+export function classicGrid(w:number,h:number,columns=100,manualRows=0,budget=PNG_CELLS){
+ const requestedCols=Math.max(1,Math.min(300,Math.round(columns)));
+ const requestedRows=Math.max(1,Math.min(600,Math.round(manualRows||requestedCols*h/Math.max(1,w)*.46)));
+ const limit=Math.max(1,Math.floor(budget)),factor=Math.min(1,Math.sqrt(limit/(requestedCols*requestedRows)));
+ const cols=Math.max(1,Math.min(limit,Math.floor(requestedCols*factor))),rows=Math.max(1,Math.min(Math.floor(limit/cols),Math.floor(requestedRows*factor)));
+ return {cols,rows,limited:cols!==requestedCols||rows!==requestedRows};
+}
+export function settingsGrid(w:number,h:number,s:Settings,budget=PNG_CELLS){
+ return s.classicText?classicGrid(w,h,s.textColumns,s.textRows,budget):gridSize(w,h,s.cell,budget);
 }
 export function previewBudget(quality:PreviewQuality,playing:boolean){
   return quality==='fast'?FAST_CELLS:playing?(quality==='high'?HIGH_PLAY_CELLS:FAST_CELLS):PNG_CELLS;

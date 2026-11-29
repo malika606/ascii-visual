@@ -338,3 +338,18 @@ test('manual simple cleanup fails closed on ambiguous matching subject colors at
  const flat=new Uint8ClampedArray(w*h*4).fill(255);
  assert.ok(simpleBackgroundMask(flat,w,h,50,100).every(v=>v===255));
 });
+
+import {classicSettings,classicRamps} from '../src/engine/settings.ts';
+import {classicGrid,settingsGrid} from '../src/engine/quality.ts';
+import {classicGlyphs,classicTone,classicInk} from '../src/engine/classic.ts';
+test('classic mode uses explicit grid, neutral brightness, ordered ramp and paper polarity',()=>{
+ const s=classicSettings();assert.equal(s.ramp.length,10);assert.equal(s.cleanupMode,'original');
+ assert.deepEqual(classicGrid(736,736,100),{cols:100,rows:46,limited:false});
+ assert.deepEqual(settingsGrid(736,736,{...s,textRows:60}),{cols:100,rows:60,limited:false});
+ const data=Uint8ClampedArray.from([0,0,0,255,128,128,128,255,255,255,255,255,255,255,255,0]);
+ const line=classicGlyphs(data,4,1,s)[0];assert.equal(line[0],' ');assert.equal(line[2],'@');assert.equal(line[3],' ');
+ const white={...s,backdrop:'solid'};assert.equal(classicGlyphs(data,4,1,white)[0][0],'@');assert.equal(classicGlyphs(data,4,1,white)[0][2],' ');
+ assert.equal(classicInk(white),'#000000');assert.equal(classicInk(s),'#ffffff');
+ assert.equal(classicTone(128,128,128,{...s,textBrightness:100}),1);
+ assert.ok(validLook({style:'Fine',settings:s}));assert.ok(!validLook({style:'Fine',settings:{...s,textInk:'bad'}}));
+});
