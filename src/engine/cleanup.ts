@@ -57,7 +57,7 @@ function candidateBackgroundMask(data:Uint8ClampedArray,w:number,h:number,tolera
  let removed=0,centerLost=0,centerCount=0,hardLost=0;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
    const loss=1-mask[y*w+x]/255;removed+=loss;if(loss>.8)hardLost++;
-   if(x>=w*.3&&x<w*.7&&y>=h*.2&&y<h*.8){centerLost+=loss;centerCount++;}
+   if(x>=w*.35&&x<w*.65&&y>=h*.30&&y<h*.70){centerLost+=loss;centerCount++;}
  }
  if(!n||removed/n<.03||removed/n>.82||hardLost/n>.80||centerLost/Math.max(1,centerCount)>.035)return null;
  return mask;
