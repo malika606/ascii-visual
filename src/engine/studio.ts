@@ -1,3 +1,4 @@
+import {findCurated} from './curated.ts';
 import {presets,type Settings,type StylePalette} from './settings.ts';
 import {creativeMotionLabels} from './creativeMotion.ts';
 import {preserveCleanup} from './cleanup.ts';
@@ -43,7 +44,7 @@ const permitted=new Set([...Object.keys(ranges),...Object.keys(optionalRanges),.
 export function validLook(value:unknown):value is Look{
   if(!value||typeof value!=='object')return false;
   const look=value as Record<string,unknown>;
-  if(typeof look.style!=='string'||!own(presets,look.style)||!look.settings||typeof look.settings!=='object'||Array.isArray(look.settings))return false;
+  if(typeof look.style!=='string'||(!own(presets,look.style)&&!findCurated(look.style))||!look.settings||typeof look.settings!=='object'||Array.isArray(look.settings))return false;
   const s=look.settings as Record<string,unknown>;
   if(Object.keys(s).some(k=>!permitted.has(k)))return false;
   for(const [k,[min,max]] of Object.entries(ranges))if(!inRange(s[k],min,max))return false;

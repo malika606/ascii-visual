@@ -1,0 +1,39 @@
+import {curatedFamilies,curatedRecipes,curatedSettings,type CuratedRecipe} from '../engine/curated.ts';
+import type {Settings} from '../engine/settings.ts';
+import {StudyControls} from './StudyControls.tsx';
+import {CleanupPanel} from './CleanupPanel.tsx';
+import {SavedLooks} from './SavedLooks.tsx';
+import {sameSettings} from '../engine/studio.ts';
+interface Props{
+ recipe:CuratedRecipe;settings:Settings;onChange:(s:Settings,style?:string)=>void;disabled:boolean;
+ grid:{cols:number;rows:number;limited:boolean}|null;ready:boolean;
+ onCopyText:()=>void;onDownloadText:()=>void;onRecipe:()=>void;
+ onUndo:()=>void;onRedo:()=>void;canUndo:boolean;canRedo:boolean;onGestureStart:()=>void;
+ onManual:()=>void;onExperimental:()=>void;onFull:()=>void;onTuned:()=>void;
+}
+export function CuratedPanel({recipe,settings,onChange,disabled,grid,ready,onCopyText,onDownloadText,onRecipe,onUndo,onRedo,canUndo,canRedo,onGestureStart,onManual,onExperimental,onFull,onTuned}:Props){
+ const choose=(id:string)=>onChange(curatedSettings(id),id);
+ const adjusted=!sameSettings(settings,recipe.settings);
+ return <fieldset className="settings curated-settings" disabled={disabled} onPointerDownCapture={e=>{if(e.target instanceof HTMLInputElement&&e.target.type==='range')onGestureStart();}}>
+  <legend>Choose a look</legend>
+  <div className="curated-families" role="group" aria-label="Effect category">{curatedFamilies.map(family=><button key={family} type="button" aria-pressed={family===recipe.family} onClick={()=>{if(family!==recipe.family)choose(curatedRecipes.find(r=>r.family===family)!.id);}}>{family}</button>)}</div>
+  <div className="curated-grid" role="group" aria-label={recipe.family+' collection'}>
+   {curatedRecipes.filter(r=>r.family===recipe.family).map(r=><button key={r.id} type="button" aria-pressed={r.id===recipe.id} aria-label={r.name} onClick={()=>choose(r.id)}><strong>{r.name}</strong><span>{r.description}</span></button>)}
+  </div>
+  <div className="curated-title"><strong>{recipe.name}</strong><span className="hint">{adjusted?'Adjusted':'Selected recipe'}</span></div>
+  <StudyControls settings={settings} onChange={onChange} rows={grid?.rows??46}/>
+  {grid&&<p className="hint" aria-label="Actual character grid">{grid.cols} × {grid.rows} · {(grid.cols*grid.rows).toLocaleString()} cells{grid.limited?' · preview quality cap':''}</p>}
+  <button type="button" className="wide" onClick={()=>choose(recipe.id)}>Reset recipe</button>
+  <div className="history-actions"><button type="button" disabled={!canUndo} onClick={onUndo}>Undo</button><button type="button" disabled={!canRedo} onClick={onRedo}>Redo</button></div>
+  {settings.classicText&&<div className="classic-buttons curated-actions"><button type="button" disabled={!ready} onClick={onCopyText}>Copy as text</button><button type="button" disabled={!ready} onClick={onDownloadText}>Download .txt</button></div>}
+  <button type="button" className="wide" onClick={onRecipe}>Save settings JSON</button>
+  <details className="advanced"><summary>Optional source cleanup</summary><CleanupPanel settings={settings} style="Fine" onChange={onChange}/></details>
+  <SavedLooks look={{style:recipe.id,settings}} onApply={look=>onChange(look.settings,look.style)}/>
+  <details className="advanced curated-extra"><summary>Manual &amp; experimental tools</summary><p className="hint">All earlier tools and studies remain available. Open the full editor with the current settings, or start from another baseline.</p>
+   <button type="button" className="wide" onClick={onFull}>Full settings for this look</button>
+   <button type="button" className="wide" onClick={onManual}>Start Classic ASCII manually</button>
+   <button type="button" className="wide" onClick={onExperimental}>Presets &amp; creative tools →</button>
+   <button type="button" className="wide" onClick={onTuned}>Fine Pixels · tuned study</button>
+  </details>
+ </fieldset>;
+}

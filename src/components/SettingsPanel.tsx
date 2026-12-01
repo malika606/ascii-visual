@@ -3,6 +3,8 @@ import type {KeyboardEvent,PointerEvent} from 'react';
 import type {Settings,BackgroundMode} from '../engine/settings.ts';
 import {presets,interactivePreset,classicSettings,neutralCreativeSettings,demoStyle,type RenderMode} from '../engine/settings.ts';
 import {sameSettings,validRamp,surpriseLook,type Look} from '../engine/studio.ts';
+import {CuratedPanel} from './CuratedPanel.tsx';
+import {curatedDefault,curatedSettings,findCurated,tunedFinePixels} from '../engine/curated.ts';
 import {StudyControls} from './StudyControls.tsx';
 import {ClassicPanel} from './ClassicPanel.tsx';
 import {CleanupPanel} from './CleanupPanel.tsx';
@@ -29,9 +31,11 @@ export function SettingsPanel({settings,onChange,disabled,style,reduced,onReduce
   const buttons=useRef<(HTMLButtonElement|null)[]>([]);
   useEffect(()=>setDraft(settings.ramp),[settings.ramp]);
   const look:Look={style,settings};
+  const curated=findCurated(style),legacyBase=presets[style]??presets.Fine;
+  const returnCurated=()=>{setAdvanced(false);setTab('Style');onChange(curatedSettings(),curatedDefault);};
   const choose=(next:Look)=>onChange(next.settings,next.style);
   const range=(c:typeof controls[number])=><label className="range" key={c.key}><span>{c.label}<output>{Number(settings[c.key].toFixed(2))}{c.unit}</output></span><input aria-label={c.label} aria-describedby={c.key==='cell'?'detail-help':undefined} type="range" min={c.min} max={c.max} step={c.step} value={settings[c.key]} onChange={e=>onChange({...settings,[c.key]:Number(e.target.value)})}/></label>;
-  const chosen=Object.entries(ramps).find(([,v])=>v===settings.ramp)?.[0]??(settings.ramp===presets[style].ramp?'preset':'custom');
+  const chosen=Object.entries(ramps).find(([,v])=>v===settings.ramp)?.[0]??(settings.ramp===legacyBase.ramp?'preset':'custom');
   const applyRamp=()=>{if(validRamp(draft))onChange({...settings,ramp:draft});};
   function tabKey(e:KeyboardEvent<HTMLButtonElement>,index:number){
     let next=index;
@@ -43,8 +47,14 @@ export function SettingsPanel({settings,onChange,disabled,style,reduced,onReduce
     e.preventDefault();setTab(tabs[next]);buttons.current[next]?.focus();
   }
   const beginGesture=(e:PointerEvent<HTMLElement>)=>{if(e.target instanceof HTMLInputElement&&e.target.type==='range')onGestureStart();};
+  if(curated)return <CuratedPanel recipe={curated} settings={settings} onChange={onChange} disabled={disabled} grid={grid} ready={ready} onCopyText={onCopyText} onDownloadText={onDownloadText} onRecipe={onRecipe} canUndo={canUndo} canRedo={canRedo} onUndo={onUndo} onRedo={onRedo} onGestureStart={onGestureStart}
+    onManual={()=>{setAdvanced(false);onChange(classicSettings(),demoStyle);}}
+    onExperimental={()=>{setAdvanced(false);setTab('Style');onChange(interactivePreset(demoStyle),demoStyle);}}
+    onFull={()=>{setAdvanced(!settings.classicText);setTab('Adjust');onChange({...settings},'Fine');}}
+    onTuned={()=>{setAdvanced(false);setTab('Style');onChange(tunedFinePixels(),'Fine');}}/>;
   if(settings.classicText)return <fieldset disabled={disabled} className="settings" onPointerDownCapture={beginGesture}>
     <legend>Classic ASCII <span className="selected-style">Manual</span></legend>
+    <button type="button" className="mode-toggle wide" onClick={returnCurated}>← Curated collection</button>
     <ClassicPanel settings={settings} onChange={onChange} grid={grid} ready={ready} onCopy={onCopyText} onText={onDownloadText} onRecipe={onRecipe}/>
     <details className="advanced"><summary>Optional source cleanup</summary><CleanupPanel settings={settings} style={style} onChange={onChange}/></details>
     <div className="history-actions"><button type="button" disabled={!canUndo} onClick={onUndo}>Undo</button><button type="button" disabled={!canRedo} onClick={onRedo}>Redo</button></div>
@@ -53,6 +63,7 @@ export function SettingsPanel({settings,onChange,disabled,style,reduced,onReduce
   </fieldset>;
   return <fieldset disabled={disabled} className="settings" onPointerDownCapture={beginGesture}>
     <legend>{advanced?'Editor':'Presets'} <span className="selected-style">{style}{!sameSettings(settings,preserveCleanup(settings,interactivePreset(style)))?' · adjusted':''}</span></legend>
+    <button type="button" className="mode-toggle wide" onClick={returnCurated}>← Curated collection</button>
     <button type="button" className="mode-toggle wide" onClick={()=>onChange(classicSettings(),demoStyle)}>← Classic ASCII</button>
     <div className="editor-mode-switch"><button type="button" className="mode-toggle" aria-expanded={advanced} aria-controls="advanced-editor-tools" onClick={()=>{setAdvanced(v=>!v);setTab('Style');}}>{advanced?'← Back to presets':'Advanced editor →'}</button><p className="hint">{advanced?'All styling tools · changes are kept when you return.':'Want more control? Open all styling tools.'}</p></div>
     {settings.squareCells&&!advanced&&<section aria-label="Quick recipe settings"><h3>Quick adjustments</h3><StudyControls settings={settings} onChange={onChange}/><button type="button" className="wide" onClick={onRecipe}>Save settings JSON</button></section>}
@@ -72,7 +83,7 @@ export function SettingsPanel({settings,onChange,disabled,style,reduced,onReduce
       <label className="check"><input type="checkbox" checked={!!settings.squareCells} onChange={e=>onChange({...settings,squareCells:e.target.checked})}/> Square cells</label>
       {settings.squareCells?<label className="range"><span>Tile columns<output>{settings.textColumns??100}</output></span><input type="range" aria-label="Tile columns" min={20} max={300} value={settings.textColumns??100} onChange={e=>onChange({...settings,textColumns:Number(e.target.value)})}/></label>:range(controls[0])}<p className="hint" id="detail-help">Smaller marks = more detail.</p><GlyphPanel settings={settings} onChange={onChange}/>{range(controls[1])}{range(controls[2])}<TonalPanel settings={settings} onChange={onChange} onAuto={onAuto}/>
       {(!settings.mode||settings.mode==='glyph')&&<>
-        <label className="select">Characters<select aria-label="Characters" value={chosen} onChange={e=>{const key=e.target.value;const ramp=key==='custom'?' .:+#@':ramps[key as keyof typeof ramps]??presets[style].ramp;onChange({...settings,ramp});}}>{!Object.values(ramps).includes(presets[style].ramp)&&<option value="preset">{style} original</option>}{Object.entries(ramps).map(([name,chars])=><option key={name} value={name}>{name} · {chars}</option>)}<option value="custom">Custom</option></select></label>
+        <label className="select">Characters<select aria-label="Characters" value={chosen} onChange={e=>{const key=e.target.value;const ramp=key==='custom'?' .:+#@':ramps[key as keyof typeof ramps]??legacyBase.ramp;onChange({...settings,ramp});}}>{!Object.values(ramps).includes(legacyBase.ramp)&&<option value="preset">{style} original</option>}{Object.entries(ramps).map(([name,chars])=><option key={name} value={name}>{name} · {chars}</option>)}<option value="custom">Custom</option></select></label>
         <label className="select">Custom characters<input aria-label="Custom characters" aria-describedby="ramp-help" maxLength={128} value={draft} onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();applyRamp();}}}/></label>
         <p className="hint" id="ramp-help">1–64 printable characters. Measured mapping sorts by ink area; original ramp order uses your sequence. Spaces are allowed.</p>
         <button type="button" className="wide" disabled={!validRamp(draft)||draft===settings.ramp} onClick={applyRamp}>Apply characters</button>
