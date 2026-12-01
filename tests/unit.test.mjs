@@ -367,3 +367,5 @@ test('render lab studies are distinct valid recipes and square grids retain aspe
 });
 
 test('classic strongest-channel sampling retains saturated colors without changing neutral luma mapping',()=>{const s=classicSettings();assert.ok(classicTone(255,0,0,{...s,textTone:'max'})>classicTone(255,0,0,s));assert.equal(classicTone(120,120,120,{...s,textTone:'max'}),classicTone(120,120,120,s));assert.ok(validLook({style:'Fine',settings:{...s,textTone:'max',glyphWeight:600,markSize:125}}));});
+
+test('square pixel study retains black source tiles when switching to a white canvas',()=>{const s=labCandidates().find(c=>c.id==='P02').settings;const d=Uint8ClampedArray.from([0,0,0,255,0,0,0,0]);const cells=pixelsToCells(d,2,1,{...s,backdrop:'solid',backdropColor:'#ffffff'});assert.equal(cells.length,1);assert.equal(cells[0].red,0);});

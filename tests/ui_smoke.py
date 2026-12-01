@@ -20,9 +20,11 @@ with sync_playwright() as p,tempfile.TemporaryDirectory() as tmp:
     lab.get_by_role('button',name='Adjust C07',exact=True).click()
     study=lab.locator('[data-variant="C07"]');before=study.locator('img').get_attribute('src')
     study.get_by_role('combobox',name='Bead finish',exact=True).select_option('pearl')
-    study.get_by_role('slider',name='Output width',exact=True).fill('80')
     study.get_by_role('button',name='Update preview',exact=True).click()
     assert study.locator('img').get_attribute('src')!=before
+    lab.get_by_role('button',name='Adjust C07',exact=True).click()
+    study.get_by_role('slider',name='Output width',exact=True).fill('80')
+    study.get_by_role('button',name='Update preview',exact=True).click()
     study.get_by_role('button',name='Select C07',exact=True).click()
     with page.expect_download() as d:lab.get_by_role('button',name='Save selected JSON (1)',exact=True).click()
     tuned=json.loads(pathlib.Path(d.value.path()).read_text())['variants'][0]

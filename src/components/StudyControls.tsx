@@ -2,12 +2,13 @@ import {classicRamps,type Settings,type StylePalette} from '../engine/settings.t
 import {paletteLabels} from '../engine/palette.ts';
 // The compact recipe controls change only the requested field. Hidden
 // recipe parameters are retained verbatim, including approved defaults.
-export function StudyControls({settings:s,onChange}:{settings:Settings;onChange:(s:Settings)=>void}){
+export function StudyControls({settings:s,onChange,rows=46}:{settings:Settings;onChange:(s:Settings)=>void;rows?:number}){
  const patch=(p:Partial<Settings>)=>onChange({...s,...p});
  const classic=!!s.classicText;
  const range=(label:string,value:number,min:number,max:number,change:(n:number)=>void,step=1,suffix='')=><label className="range"><span>{label}<output>{value}{suffix}</output></span><input type="range" aria-label={label} min={min} max={max} step={step} value={value} onChange={e=>change(Number(e.target.value))}/></label>;
  return <div className="study-controls">
-  {range('Output width',s.textColumns??100,20,200,v=>patch({textColumns:v}),1,classic?' chars':' tiles')}
+  {range('Output width',s.textColumns??100,20,300,v=>patch({textColumns:v}),1,classic?' chars':' tiles')}
+  {classic&&<><label className="select">Row density<select aria-label="Study row density" value={(s.textRows??0)>0?'manual':'auto'} onChange={e=>patch({textRows:e.target.value==='auto'?0:rows})}><option value="auto">Auto</option><option value="manual">Manual</option></select></label>{(s.textRows??0)>0&&range('Output rows',s.textRows??rows,1,600,v=>patch({textRows:v}))}</>}
   {classic&&<label className="select">Character ramp<select aria-label="Study character ramp" value={s.ramp} onChange={e=>patch({ramp:e.target.value})}>{!Object.values(classicRamps).some(r=>r===s.ramp)&&<option value={s.ramp}>Original ramp</option>}{Object.entries(classicRamps).map(([n,r])=><option key={n} value={r}>{n}</option>)}</select></label>}
   {range('Contrast',Math.round(s.contrast*100),50,200,v=>patch({contrast:v/100}),1,'%')}
   {classic?range('Brightness',s.textBrightness??0,-100,100,v=>patch({textBrightness:v})):range('Brightness',(s.brightness??100)-100,-50,100,v=>patch({brightness:v+100}))}
