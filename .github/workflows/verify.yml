@@ -15,6 +15,8 @@ jobs:
           cache: npm
       - name: Verify historical animation regression fixture
         run: echo 'cb7e928c5ef0f85c6dd0376aa9704c01fb72f9e7f564a7030af8caf0df32e506  src/assets/demo-shrek.gif' | sha256sum -c -
+      - name: Verify approved lily demo asset
+        run: echo '5ec048ba61c819513c82b6bd3270c82d4d05c02533d98e949dcce2c852f7c99f  src/assets/demo-lilies.webp' | sha256sum -c -
       - run: npm ci
       - run: npm run typecheck
       - run: npm test

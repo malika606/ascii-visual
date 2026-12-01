@@ -28,6 +28,8 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+      - name: Verify approved lily demo asset
+        run: echo '5ec048ba61c819513c82b6bd3270c82d4d05c02533d98e949dcce2c852f7c99f  src/assets/demo-lilies.webp' | sha256sum -c -
       - name: Install dependencies
         run: npm ci
       - name: Check types
