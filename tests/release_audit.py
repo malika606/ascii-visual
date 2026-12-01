@@ -28,6 +28,12 @@ with sync_playwright() as p,tempfile.TemporaryDirectory() as td:
     expect(page.get_by_text('ASCII Visual — Pink Lilies.webp',exact=True)).to_be_visible(timeout=20000)
     expect(page.get_by_role('button',name='Download',exact=True)).to_be_enabled()
     expect(page.get_by_role('slider',name='Playback position',exact=True)).to_have_count(0)
+    # Public bundle must never expose our internal planning/editor tools.
+    for label in ['Render Lab · compare 24 looks','Save settings JSON','Full settings for this look','Start Classic ASCII manually','Presets & creative tools →','Fine Pixels · tuned study','Advanced editor →']:
+        expect(page.get_by_role('button',name=label,exact=True)).to_have_count(0)
+    expect(page.get_by_text('Manual & experimental tools',exact=True)).to_have_count(0)
+    expect(page.get_by_text('LAB / EXPERIMENT 01',exact=True)).to_have_count(0)
+    expect(page.get_by_role('button',name='Reset settings',exact=True)).to_be_visible()
     art=page.get_by_label('Rendered ASCII artwork',exact=True)
     categories=page.get_by_role('group',name='Effect category',exact=True)
     fmt=page.get_by_label('Format',exact=True);res=page.get_by_label('Export resolution',exact=True)
@@ -75,6 +81,13 @@ with sync_playwright() as p,tempfile.TemporaryDirectory() as td:
         assert digest(poster)==digest(rgba_bytes(art.evaluate('(c)=>c.toDataURL("image/png")')))
         fmt.select_option('png');res.select_option('960')
     assert len(hashes)==12 and len(thumbs)==12
+    # All categories keep their compact controls and no internal controls after navigation.
+    expect(page.get_by_role('button',name='Reset settings',exact=True)).to_be_visible()
+    expect(page.get_by_role('button',name='Save settings JSON',exact=True)).to_have_count(0)
+    expect(page.get_by_text('Manual & experimental tools',exact=True)).to_have_count(0)
+    page.set_viewport_size({'width':390,'height':844});assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    page.screenshot(path=str(FOLDER/'public-mobile.png'),full_page=True)
+    page.set_viewport_size({'width':1440,'height':900})
     sheet.save(FOLDER/'all-twelve.png')
     # Animated color fixture with actual spatial motion. No third-party media.
     gif=pathlib.Path(td)/'release-motion.gif';frames=[]
