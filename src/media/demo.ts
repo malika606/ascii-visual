@@ -3,7 +3,8 @@ export const demoName='ASCII Visual — Pink Lilies.png';
 let cached:Promise<Blob>|undefined;
 async function drawDemo():Promise<Blob>{
  const canvas=document.createElement('canvas');canvas.width=canvas.height=1200;
- const c=canvas.getContext('2d');if(!c)throw Error('Canvas unavailable.');
+ const context=canvas.getContext('2d');if(!context)throw Error('Canvas unavailable.');
+ const c:CanvasRenderingContext2D=context;
  c.fillStyle='#050507';c.fillRect(0,0,1200,1200);
  function leaf(x:number,y:number,angle:number,length:number,width:number){
   c.save();c.translate(x,y);c.rotate(angle);
