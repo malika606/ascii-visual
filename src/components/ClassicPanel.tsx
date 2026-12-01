@@ -21,6 +21,10 @@ export function ClassicPanel({settings:s,onChange,grid,onCopy,onText,onRecipe,re
   <p className="hint">Light to dense, from left to right: <code>{s.ramp}</code></p>
   {range('Classic contrast',Math.round(s.contrast*100),50,200,v=>patch({contrast:v/100}),'%')}
   {range('Classic brightness',s.textBrightness??0,-100,100,v=>patch({textBrightness:v}))}
+  <label className="select">Tone sampling<select aria-label="Tone sampling" value={s.textTone??'luma'} onChange={e=>patch({textTone:e.target.value as 'luma'|'max'})}><option value="luma">Perceived brightness</option><option value="max">Strongest color channel</option></select></label>
+  <p className="hint">Strongest channel preserves saturated reds and blues in the density mapping.</p>
+  {range('Character weight',s.glyphWeight??400,400,700,v=>patch({glyphWeight:v}))}
+  {range('Character size',s.markSize??100,50,130,v=>patch({markSize:v}),'%')}
   <p className="classic-label">Background</p>
   <div className="classic-buttons">{([['Black','black'],['White','solid'],['None','transparent']] as const).map(([label,value])=><button type="button" key={value} aria-pressed={s.backdrop===value} onClick={()=>patch({backdrop:value})}>{label}</button>)}</div>
   <p className="hint">White reverses density for black ink. None exports transparent PNG, without deleting the source background.</p>

@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {Renderer} from '../engine/renderer.ts';
 import {labCandidates,type LabCandidate,type LabFamily} from '../engine/renderLab.ts';
 import {settingsGrid,PNG_CELLS} from '../engine/quality.ts';
@@ -8,7 +8,8 @@ export interface LabSnapshot {frame:HTMLCanvasElement;width:number;height:number
 interface Result {candidate:LabCandidate;url:string;cols:number;rows:number}
 export function RenderLab({snapshot,onClose,onApply}:{snapshot:LabSnapshot;onClose:()=>void;onApply:(s:Settings)=>void}){
  const [results,setResults]=useState<Result[]>([]),[picked,setPicked]=useState<string[]>([]),[family,setFamily]=useState<LabFamily|'All'>('All'),[error,setError]=useState('');
- const [original,setOriginal]=useState('');
+ const [original,setOriginal]=useState('');const region=useRef<HTMLElement>(null);
+ useEffect(()=>{region.current?.scrollIntoView({block:'start',behavior:'auto'});},[snapshot]);
  useEffect(()=>{
    let cancelled=false,raf=0,index=0;
    setResults([]);setPicked([]);setError('');setOriginal(snapshot.frame.toDataURL('image/png'));
@@ -31,7 +32,7 @@ export function RenderLab({snapshot,onClose,onApply}:{snapshot:LabSnapshot;onClo
    const selected=results.filter(r=>picked.includes(r.candidate.id)).map(r=>({id:r.candidate.id,name:r.candidate.name,family:r.candidate.family,style:'Fine',settings:r.candidate.settings,grid:{cols:r.cols,rows:r.rows}}));
    download(new Blob([JSON.stringify({source:snapshot.name,time:snapshot.time,variants:selected},null,2)],{type:'application/json'}),'ascii-visual-lab-selection.json');
  }
- return <section className="render-lab" aria-label="Render Lab">
+ return <section ref={region} className="render-lab" aria-label="Render Lab">
    <header className="lab-heading"><div><div className="eyebrow">EXPERIMENTAL / VISUAL QA</div><h2>Render Lab</h2><p className="hint">One frozen frame. Twelve independent studies. No preset approval implied.</p></div><button type="button" onClick={onClose}>Close lab</button></header>
    <div className="lab-source">{original&&<img src={original} alt="Original comparison frame"/>}<div><strong>{snapshot.name}</strong><p className="hint">{snapshot.width} × {snapshot.height} source · {snapshot.time.toFixed(2)} s · {results.length}/12 rendered</p><p className="hint">Choose favorites, then save their exact settings. Apply any variant to the live editor to refine it.</p></div></div>
    <div className="lab-filters" aria-label="Filter studies">{(['All','ASCII','Pixel','Crystal'] as const).map(f=><button type="button" key={f} aria-pressed={family===f} onClick={()=>setFamily(f)}>{f}</button>)}<button type="button" disabled={!picked.length} onClick={save}>Save selected JSON ({picked.length})</button></div>

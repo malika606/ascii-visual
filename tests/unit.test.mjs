@@ -364,3 +364,5 @@ test('render lab studies are distinct valid recipes and square grids retain aspe
  assert.deepEqual(previewRasterSize(384,304,960),{width:960,height:760});
  assert.deepEqual(classicGrid(384,304,100),{cols:100,rows:36,limited:false});
 });
+
+test('classic strongest-channel sampling retains saturated colors without changing neutral luma mapping',()=>{const s=classicSettings();assert.ok(classicTone(255,0,0,{...s,textTone:'max'})>classicTone(255,0,0,s));assert.equal(classicTone(120,120,120,{...s,textTone:'max'}),classicTone(120,120,120,s));assert.ok(validLook({style:'Fine',settings:{...s,textTone:'max',glyphWeight:600,markSize:125}}));});

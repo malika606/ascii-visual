@@ -6,9 +6,9 @@ const tile=(p:Partial<Settings>):Settings=>({...neutralCreativeSettings(),square
 export function labCandidates():LabCandidate[]{
  return [
   {id:'A01',name:'Classic 80',family:'ASCII',settings:text({textColumns:80})},
-  {id:'A02',name:'Fine contrast',family:'ASCII',settings:text({textColumns:120,ramp:classicRamps.Fine,contrast:1.15,textBrightness:8})},
+  {id:'A02',name:'Fine contrast',family:'ASCII',settings:text({textColumns:120,ramp:' .:-=+*#%@▓█',contrast:1.08,textBrightness:5,glyphWeight:600,markSize:125})},
   {id:'A03',name:'Paper ink',family:'ASCII',settings:text({textColumns:100,backdrop:'solid',contrast:1.10})},
-  {id:'A04',name:'Color blocks',family:'ASCII',settings:text({textColumns:100,ramp:classicRamps.Blocks,textInk:'source',textBrightness:6})},
+  {id:'A04',name:'Color blocks',family:'ASCII',settings:text({textColumns:100,ramp:classicRamps.Blocks,textInk:'source',textTone:'max',textBrightness:6,glyphWeight:600,markSize:125})},
   {id:'P01',name:'Bold pixels',family:'Pixel',settings:tile({mode:'pixel',textColumns:42,markSize:104})},
   {id:'P02',name:'Fine pixels',family:'Pixel',settings:tile({mode:'pixel',textColumns:88,markSize:104})},
   {id:'P03',name:'Color mosaic',family:'Pixel',settings:tile({mode:'pixel',textColumns:56,markSize:90,saturation:1.25,contrast:1.10})},
