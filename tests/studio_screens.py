@@ -10,7 +10,7 @@ with sync_playwright() as p:
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     open_ui(page);page.get_by_role('button',name='MAKE IT ASCII').click()
     expect(page.locator('.status')).to_have_text('Source ready.')
-    expect(page.get_by_text('ASCII Visual — Pink Lilies.png',exact=True)).to_be_visible()
+    expect(page.get_by_text('ASCII Visual — Pink Lilies.webp',exact=True)).to_be_visible()
     expect(page.locator('.curated-grid img')).to_have_count(4,timeout=30000)
     page.screenshot(path=str(folder/'curated-desktop.png'),full_page=True)
     for family in ('Pixelizer','Bedazzle','ASCII'):

@@ -25,7 +25,7 @@ with sync_playwright() as p,tempfile.TemporaryDirectory() as td:
     errors=[];requests=[];metrics=[];hashes=set();thumbs=set()
     page.on('pageerror',lambda e:errors.append(str(e)));page.on('request',lambda r:requests.append(r.url))
     page.goto(BASE);page.get_by_role('button',name='MAKE IT ASCII').click()
-    expect(page.get_by_text('ASCII Visual — Pink Lilies.png',exact=True)).to_be_visible(timeout=20000)
+    expect(page.get_by_text('ASCII Visual — Pink Lilies.webp',exact=True)).to_be_visible(timeout=20000)
     expect(page.get_by_role('button',name='Download',exact=True)).to_be_enabled()
     expect(page.get_by_role('slider',name='Playback position',exact=True)).to_have_count(0)
     art=page.get_by_label('Rendered ASCII artwork',exact=True)
