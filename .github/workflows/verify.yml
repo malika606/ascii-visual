@@ -50,6 +50,14 @@ jobs:
       - name: Editorial recipe quality
         if: always() && steps.vite.outcome == 'success'
         run: ASCII_TEST_URL=http://127.0.0.1:5173 ASCII_SCREENSHOTS=artifacts/screenshots python tests/editorial_quality.py
+      - name: Start production preview
+        id: production
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/ascii-production.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:4173/ >/dev/null
+      - name: Curated production release audit
+        run: ASCII_TEST_URL=http://127.0.0.1:4173/ ASCII_SCREENSHOTS=artifacts/screenshots python tests/release_audit.py
       - name: Upload actual browser screenshots
         if: always()
         uses: actions/upload-artifact@v4
