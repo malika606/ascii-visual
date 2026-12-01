@@ -3,6 +3,7 @@ import type {KeyboardEvent,PointerEvent} from 'react';
 import type {Settings,BackgroundMode} from '../engine/settings.ts';
 import {presets,interactivePreset,classicSettings,neutralCreativeSettings,demoStyle,type RenderMode} from '../engine/settings.ts';
 import {sameSettings,validRamp,surpriseLook,type Look} from '../engine/studio.ts';
+import {StudyControls} from './StudyControls.tsx';
 import {ClassicPanel} from './ClassicPanel.tsx';
 import {CleanupPanel} from './CleanupPanel.tsx';
 import {preserveCleanup} from '../engine/cleanup.ts';
@@ -54,6 +55,7 @@ export function SettingsPanel({settings,onChange,disabled,style,reduced,onReduce
     <legend>{advanced?'Editor':'Presets'} <span className="selected-style">{style}{!sameSettings(settings,preserveCleanup(settings,interactivePreset(style)))?' · adjusted':''}</span></legend>
     <button type="button" className="mode-toggle wide" onClick={()=>onChange(classicSettings(),demoStyle)}>← Classic ASCII</button>
     <div className="editor-mode-switch"><button type="button" className="mode-toggle" aria-expanded={advanced} aria-controls="advanced-editor-tools" onClick={()=>{setAdvanced(v=>!v);setTab('Style');}}>{advanced?'← Back to presets':'Advanced editor →'}</button><p className="hint">{advanced?'All styling tools · changes are kept when you return.':'Want more control? Open all styling tools.'}</p></div>
+    {settings.squareCells&&!advanced&&<section aria-label="Quick recipe settings"><h3>Quick adjustments</h3><StudyControls settings={settings} onChange={onChange}/><button type="button" className="wide" onClick={onRecipe}>Save settings JSON</button></section>}
     <CleanupPanel settings={settings} style={style} onChange={onChange}/>
     <div className="history-actions" hidden={!advanced}><button type="button" disabled={!canUndo} onClick={onUndo} title="Ctrl / Cmd + Z">Undo</button><button type="button" disabled={!canRedo} onClick={onRedo} title="Ctrl / Cmd + Shift + Z">Redo</button><button type="button" onClick={()=>choose(surpriseLook(look))}>Surprise me</button></div>
     <div role="tablist" hidden={!advanced} aria-label="Studio settings" className="studio-tabs">

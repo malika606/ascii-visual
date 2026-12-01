@@ -355,10 +355,11 @@ test('classic mode uses explicit grid, neutral brightness, ordered ramp and pape
 });
 
 import {previewRasterSize} from '../src/engine/quality.ts';
-import {labCandidates} from '../src/engine/renderLab.ts';
+import {labCandidates,favoriteStudyIds} from '../src/engine/renderLab.ts';
 test('render lab studies are distinct valid recipes and square grids retain aspect',()=>{
- const candidates=labCandidates();assert.equal(candidates.length,12);assert.equal(new Set(candidates.map(c=>c.id)).size,12);
- assert.equal(new Set(candidates.map(c=>JSON.stringify(c.settings))).size,12);
+ const candidates=labCandidates();assert.equal(candidates.length,24);assert.equal(new Set(candidates.map(c=>c.id)).size,24);
+ assert.equal(new Set(candidates.map(c=>JSON.stringify(c.settings))).size,24);
+ assert.equal(favoriteStudyIds.length,6);assert.ok(favoriteStudyIds.every(id=>candidates.some(c=>c.id===id)));
  for(const c of candidates){assert.ok(validLook({style:'Fine',settings:c.settings}));assert.equal(c.settings.cleanupMode,'original');}
  assert.deepEqual(settingsGrid(736,736,candidates[4].settings),{cols:42,rows:42,limited:false});
  assert.deepEqual(previewRasterSize(384,304,960),{width:960,height:760});
@@ -366,3 +367,5 @@ test('render lab studies are distinct valid recipes and square grids retain aspe
 });
 
 test('classic strongest-channel sampling retains saturated colors without changing neutral luma mapping',()=>{const s=classicSettings();assert.ok(classicTone(255,0,0,{...s,textTone:'max'})>classicTone(255,0,0,s));assert.equal(classicTone(120,120,120,{...s,textTone:'max'}),classicTone(120,120,120,s));assert.ok(validLook({style:'Fine',settings:{...s,textTone:'max',glyphWeight:600,markSize:125}}));});
+
+test('square pixel study retains black source tiles when switching to a white canvas',()=>{const s=labCandidates().find(c=>c.id==='P02').settings;const d=Uint8ClampedArray.from([0,0,0,255,0,0,0,0]);const cells=pixelsToCells(d,2,1,{...s,backdrop:'solid',backdropColor:'#ffffff'});assert.equal(cells.length,1);assert.equal(cells[0].red,0);});

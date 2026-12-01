@@ -3,6 +3,7 @@ import type {Settings} from './settings.ts';
 import {seed} from './motion.ts';
 import {drawGeometry,isGeometricMode} from './geometry.ts';
 import {drawPhosphor,inkLineHeight} from './screen.ts';
+import {drawBead} from './beads.ts';
 import {colorMapper} from './palette.ts';
 
 // Ordered 4×4 threshold screen, anchored in artwork coordinates.
@@ -36,7 +37,7 @@ export function drawMark(ctx:CanvasRenderingContext2D,c:Cell,s:Settings,glyph:st
     case 'glyph':ctx.fillText(glyph,x,y);break;
     case 'braille':ctx.fillText(c.brailleBits===undefined?brailleGlyph(c.light):String.fromCodePoint(0x2800+c.brailleBits),x,y);break;
     case 'pixel':ctx.fillRect(x-cw*.48,y-ch*.48,cw*.96,ch*.96);break;
-    case 'dots':dot(ctx,x,y,unit*.49*Math.sqrt(tone));break;
+    case 'dots':{const r=unit*.49*Math.sqrt(tone);if(s.beadFinish&&s.beadFinish!=='flat')drawBead(ctx,x,y,r,tone,s.beadFinish);else dot(ctx,x,y,r);break;}
     case 'dither':if(c.ditherBit===undefined?ditherOn(c.light,c.x,c.y):c.ditherBit===1)ctx.fillRect(x-cw*.43,y-ch*.43,cw*.86,ch*.86);break;
     case 'stipple':if(rand<tone)dot(ctx,x+(other-.5)*cw*.65,y+(rand-.5)*ch*.65,unit*.22);break;
     case 'led':dot(ctx,x,y,unit*.37);break;

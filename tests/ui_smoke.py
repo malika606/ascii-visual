@@ -9,10 +9,30 @@ with sync_playwright() as p,tempfile.TemporaryDirectory() as tmp:
     open_ui(page);page.get_by_role('button',name='MAKE IT ASCII').click();expect(page.get_by_role('heading',name='ASCII Visual.')).to_be_visible();expect(page.locator('.status')).to_have_text('Source ready.');expect(page.get_by_text('ASCII Visual — shrek.gif',exact=True)).to_be_visible();expect(page.locator('canvas')).to_be_visible();expect(page.get_by_role('button',name='Download',exact=True)).to_be_enabled()
     # Render Lab uses a frozen source and real renderer; does not alter current settings.
     expect(page.get_by_label('Rendered ASCII artwork',exact=True)).to_have_attribute('width','960')
-    page.get_by_role('button',name='Render Lab · compare 12 looks',exact=True).click()
+    page.get_by_role('button',name='Render Lab · compare 24 looks',exact=True).click()
     lab=page.get_by_role('region',name='Render Lab',exact=True)
     expect(lab.locator('.lab-card img')).to_have_count(12,timeout=30000)
     assert len(set(lab.locator('.lab-card img').evaluate_all('(els)=>els.map(e=>e.src)')))==12
+    # Sticky preview must not cover the study cards. Test real pointer clicks.
+    lab.get_by_role('button',name='Series 2 · new',exact=True).click()
+    expect(lab.locator('.lab-card img')).to_have_count(12,timeout=30000)
+    assert len(set(lab.locator('.lab-card img').evaluate_all('(els)=>els.map(e=>e.src)')))==12
+    lab.get_by_role('button',name='Adjust C07',exact=True).click()
+    study=lab.locator('[data-variant="C07"]');before=study.locator('img').get_attribute('src')
+    study.get_by_role('combobox',name='Bead finish',exact=True).select_option('pearl')
+    study.get_by_role('button',name='Update preview',exact=True).click()
+    assert study.locator('img').get_attribute('src')!=before
+    lab.get_by_role('button',name='Adjust C07',exact=True).click()
+    study.get_by_role('slider',name='Output width',exact=True).fill('80')
+    study.get_by_role('button',name='Update preview',exact=True).click()
+    study.get_by_role('button',name='Select C07',exact=True).click()
+    with page.expect_download() as d:lab.get_by_role('button',name='Save selected JSON (1)',exact=True).click()
+    tuned=json.loads(pathlib.Path(d.value.path()).read_text())['variants'][0]
+    assert tuned['settings']['textColumns']==80 and tuned['settings']['beadFinish']=='pearl' and tuned['grid']['cols']==80
+    study.get_by_role('button',name='Select C07',exact=True).click()
+    lab.get_by_role('button',name='Your shortlist',exact=True).click()
+    expect(lab.locator('.lab-card img')).to_have_count(6)
+    lab.get_by_role('button',name='Series 1',exact=True).click()
     lab.get_by_role('button',name='Select A02',exact=True).click()
     lab.get_by_role('button',name='Select P01',exact=True).click()
     with page.expect_download() as d:lab.get_by_role('button',name='Save selected JSON (2)',exact=True).click()
