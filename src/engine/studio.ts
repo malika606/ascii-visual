@@ -39,7 +39,7 @@ const allowedEnums={cleanupMode:['auto','original','dim','simple','subject'],dit
 const inRange=(v:unknown,min:number,max:number)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
 const hex=(v:unknown)=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const own=(o:object,k:string)=>Object.prototype.hasOwnProperty.call(o,k);
-const permitted=new Set([...Object.keys(ranges),...Object.keys(optionalRanges),...Object.keys(allowedEnums),'keyColor','backdropColor','gradientLow','gradientHigh','monochrome','motionLoop','invert','ramp','effects','classicText','textInk']);
+const permitted=new Set([...Object.keys(ranges),...Object.keys(optionalRanges),...Object.keys(allowedEnums),'keyColor','backdropColor','gradientLow','gradientHigh','monochrome','motionLoop','invert','ramp','effects','classicText','textInk','squareCells']);
 export function validLook(value:unknown):value is Look{
   if(!value||typeof value!=='object')return false;
   const look=value as Record<string,unknown>;
@@ -51,6 +51,7 @@ export function validLook(value:unknown):value is Look{
   for(const [k,values] of Object.entries(allowedEnums))if((k==='background'||k==='effect'||s[k]!==undefined)&&!(values as readonly unknown[]).includes(s[k]))return false;
   if(!hex(s.keyColor)||!validRamp(s.ramp)||typeof s.monochrome!=='boolean')return false;
   for(const key of ['gradientLow','gradientHigh','backdropColor'])if(s[key]!==undefined&&!hex(s[key]))return false;
+  if(s.squareCells!==undefined&&typeof s.squareCells!=='boolean')return false;
   if(s.classicText!==undefined&&typeof s.classicText!=='boolean')return false;
   if(s.textInk!==undefined&&s.textInk!=='auto'&&s.textInk!=='source'&&!hex(s.textInk))return false;
   if(s.invert!==undefined&&typeof s.invert!=='boolean')return false;

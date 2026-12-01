@@ -353,3 +353,14 @@ test('classic mode uses explicit grid, neutral brightness, ordered ramp and pape
  assert.equal(classicTone(128,128,128,{...s,textBrightness:100}),1);
  assert.ok(validLook({style:'Fine',settings:s}));assert.ok(!validLook({style:'Fine',settings:{...s,textInk:'bad'}}));
 });
+
+import {previewRasterSize} from '../src/engine/quality.ts';
+import {labCandidates} from '../src/engine/renderLab.ts';
+test('render lab studies are distinct valid recipes and square grids retain aspect',()=>{
+ const candidates=labCandidates();assert.equal(candidates.length,12);assert.equal(new Set(candidates.map(c=>c.id)).size,12);
+ assert.equal(new Set(candidates.map(c=>JSON.stringify(c.settings))).size,12);
+ for(const c of candidates){assert.ok(validLook({style:'Fine',settings:c.settings}));assert.equal(c.settings.cleanupMode,'original');}
+ assert.deepEqual(settingsGrid(736,736,candidates[4].settings),{cols:42,rows:42,limited:false});
+ assert.deepEqual(previewRasterSize(384,304,960),{width:960,height:760});
+ assert.deepEqual(classicGrid(384,304,100),{cols:100,rows:36,limited:false});
+});
