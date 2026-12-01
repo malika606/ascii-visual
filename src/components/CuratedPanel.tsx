@@ -22,22 +22,22 @@ export function CuratedPanel({recipe,settings,onChange,disabled,grid,ready,onCop
   <div className="curated-grid" role="group" aria-label={recipe.family+' collection'}>
    {curatedRecipes.filter(r=>r.family===recipe.family).map(r=><button key={r.id} type="button" aria-pressed={r.id===recipe.id} aria-label={r.name} onClick={()=>choose(r.id)}>{thumbs[r.id]?<img src={thumbs[r.id]} alt="" width={180} height={180}/>:<span className="curated-placeholder" aria-hidden="true">.:*#@</span>}<strong>{r.name}</strong><span>{r.description}</span></button>)}
   </div>
-  <p className="hint curated-thumb-note">Examples use the same lily image and exact recipe settings.</p>
+  <p className="hint curated-thumb-note">Choose a style, then make it your own.</p>
   <button type="button" className="wide mobile-view-art" onClick={()=>document.querySelector('.stage')?.scrollIntoView({block:'start',behavior:'auto'})}>↑ View artwork</button>
-  <div className="curated-title"><strong>{recipe.name}</strong><span className="hint">{adjusted?'Adjusted':'Selected recipe'}</span></div>
+  <div className="curated-title"><strong>{recipe.name}</strong><span className="hint">{adjusted?'Customized':'Selected'}</span></div>
   <StudyControls settings={settings} onChange={onChange} rows={grid?.rows??46}/>
   {grid&&<p className="hint" aria-label="Actual character grid">{grid.cols} × {grid.rows} · {(grid.cols*grid.rows).toLocaleString()} cells{grid.limited?' · preview quality cap':''}</p>}
-  <button type="button" className="wide" onClick={()=>choose(recipe.id)}>Reset recipe</button>
+  <button type="button" className="wide" onClick={()=>choose(recipe.id)}>{import.meta.env.DEV?'Reset recipe':'Reset settings'}</button>
   <div className="history-actions"><button type="button" disabled={!canUndo} onClick={onUndo}>Undo</button><button type="button" disabled={!canRedo} onClick={onRedo}>Redo</button></div>
   {settings.classicText&&<div className="classic-buttons curated-actions"><button type="button" disabled={!ready} onClick={onCopyText}>Copy as text</button><button type="button" disabled={!ready} onClick={onDownloadText}>Download .txt</button></div>}
-  <button type="button" className="wide" onClick={onRecipe}>Save settings JSON</button>
+  {import.meta.env.DEV&&<button type="button" className="wide" onClick={onRecipe}>Save settings JSON</button>}
   <details className="advanced"><summary>Optional source cleanup</summary><CleanupPanel settings={settings} style="Fine" onChange={onChange}/></details>
-  <SavedLooks look={{style:recipe.id,settings}} onApply={look=>onChange(look.settings,look.style)}/>
-  <details className="advanced curated-extra"><summary>Manual &amp; experimental tools</summary><p className="hint">All earlier tools and studies remain available. Open the full editor with the current settings, or start from another baseline.</p>
+  <SavedLooks curatedOnly={!import.meta.env.DEV} look={{style:recipe.id,settings}} onApply={look=>onChange(look.settings,look.style)}/>
+  {import.meta.env.DEV&&<details className="advanced curated-extra"><summary>Manual &amp; experimental tools</summary><p className="hint">All earlier tools and studies remain available. Open the full editor with the current settings, or start from another baseline.</p>
    <button type="button" className="wide" onClick={onFull}>Full settings for this look</button>
    <button type="button" className="wide" onClick={onManual}>Start Classic ASCII manually</button>
    <button type="button" className="wide" onClick={onExperimental}>Presets &amp; creative tools →</button>
    <button type="button" className="wide" onClick={onTuned}>Fine Pixels · tuned study</button>
-  </details>
+  </details>}
  </fieldset>;
 }

@@ -47,7 +47,7 @@ export function SettingsPanel({settings,onChange,disabled,style,reduced,onReduce
     e.preventDefault();setTab(tabs[next]);buttons.current[next]?.focus();
   }
   const beginGesture=(e:PointerEvent<HTMLElement>)=>{if(e.target instanceof HTMLInputElement&&e.target.type==='range')onGestureStart();};
-  if(curated)return <CuratedPanel recipe={curated} settings={settings} onChange={onChange} disabled={disabled} grid={grid} ready={ready} onCopyText={onCopyText} onDownloadText={onDownloadText} onRecipe={onRecipe} canUndo={canUndo} canRedo={canRedo} onUndo={onUndo} onRedo={onRedo} onGestureStart={onGestureStart}
+  if(curated||!import.meta.env.DEV)return <CuratedPanel recipe={curated??findCurated(curatedDefault)!} settings={settings} onChange={onChange} disabled={disabled} grid={grid} ready={ready} onCopyText={onCopyText} onDownloadText={onDownloadText} onRecipe={onRecipe} canUndo={canUndo} canRedo={canRedo} onUndo={onUndo} onRedo={onRedo} onGestureStart={onGestureStart}
     onManual={()=>{setAdvanced(false);onChange(classicSettings(),demoStyle);}}
     onExperimental={()=>{setAdvanced(false);setTab('Style');onChange(interactivePreset(demoStyle),demoStyle);}}
     onFull={()=>{setAdvanced(!settings.classicText);setTab('Adjust');onChange({...settings},'Fine');}}
