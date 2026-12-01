@@ -13,12 +13,14 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - name: Verify supplied demo asset
+      - name: Verify historical animation regression fixture
         run: echo 'cb7e928c5ef0f85c6dd0376aa9704c01fb72f9e7f564a7030af8caf0df32e506  src/assets/demo-shrek.gif' | sha256sum -c -
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Verify old GIF is not shipped
+        run: test -z "$(find dist -type f -iname '*shrek*' -print)"
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

@@ -1,5 +1,6 @@
 import {curatedFamilies,curatedRecipes,curatedSettings,type CuratedRecipe} from '../engine/curated.ts';
 import type {Settings} from '../engine/settings.ts';
+import {useCuratedThumbs} from './CuratedThumbs.ts';
 import {StudyControls} from './StudyControls.tsx';
 import {CleanupPanel} from './CleanupPanel.tsx';
 import {SavedLooks} from './SavedLooks.tsx';
@@ -12,14 +13,17 @@ interface Props{
  onManual:()=>void;onExperimental:()=>void;onFull:()=>void;onTuned:()=>void;
 }
 export function CuratedPanel({recipe,settings,onChange,disabled,grid,ready,onCopyText,onDownloadText,onRecipe,onUndo,onRedo,canUndo,canRedo,onGestureStart,onManual,onExperimental,onFull,onTuned}:Props){
+ const thumbs=useCuratedThumbs();
  const choose=(id:string)=>onChange(curatedSettings(id),id);
  const adjusted=!sameSettings(settings,recipe.settings);
  return <fieldset className="settings curated-settings" disabled={disabled} onPointerDownCapture={e=>{if(e.target instanceof HTMLInputElement&&e.target.type==='range')onGestureStart();}}>
   <legend>Choose a look</legend>
   <div className="curated-families" role="group" aria-label="Effect category">{curatedFamilies.map(family=><button key={family} type="button" aria-pressed={family===recipe.family} onClick={()=>{if(family!==recipe.family)choose(curatedRecipes.find(r=>r.family===family)!.id);}}>{family}</button>)}</div>
   <div className="curated-grid" role="group" aria-label={recipe.family+' collection'}>
-   {curatedRecipes.filter(r=>r.family===recipe.family).map(r=><button key={r.id} type="button" aria-pressed={r.id===recipe.id} aria-label={r.name} onClick={()=>choose(r.id)}><strong>{r.name}</strong><span>{r.description}</span></button>)}
+   {curatedRecipes.filter(r=>r.family===recipe.family).map(r=><button key={r.id} type="button" aria-pressed={r.id===recipe.id} aria-label={r.name} onClick={()=>choose(r.id)}>{thumbs[r.id]?<img src={thumbs[r.id]} alt="" width={180} height={180}/>:<span className="curated-placeholder" aria-hidden="true">.:*#@</span>}<strong>{r.name}</strong><span>{r.description}</span></button>)}
   </div>
+  <p className="hint curated-thumb-note">Examples use the same lily image and exact recipe settings.</p>
+  <button type="button" className="wide mobile-view-art" onClick={()=>document.querySelector('.stage')?.scrollIntoView({block:'start',behavior:'auto'})}>↑ View artwork</button>
   <div className="curated-title"><strong>{recipe.name}</strong><span className="hint">{adjusted?'Adjusted':'Selected recipe'}</span></div>
   <StudyControls settings={settings} onChange={onChange} rows={grid?.rows??46}/>
   {grid&&<p className="hint" aria-label="Actual character grid">{grid.cols} × {grid.rows} · {(grid.cols*grid.rows).toLocaleString()} cells{grid.limited?' · preview quality cap':''}</p>}

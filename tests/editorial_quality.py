@@ -13,14 +13,14 @@ with sync_playwright() as p:
     page=browser.new_page()
     page.goto(BASE)
     result=page.evaluate("""async ()=>{
-      const {demoFile}=await import('/src/media/demo.ts');
+      const {default:fixtureUrl}=await import('/src/assets/demo-shrek.gif?url');
       const {loadSource}=await import('/src/media/source.ts');
       const {Renderer}=await import('/src/engine/renderer.ts');
       const {presets,featuredPresets}=await import('/src/engine/settings.ts');
       const {previousRecipes}=await import('/tests/editorial_before.ts');
       const {decodeGif}=await import('/src/media/gif.ts');
       const {simpleBackgroundMask,automaticBackgroundMask,cleanupSettings}=await import('/src/engine/cleanup.ts');
-      const file=await demoFile(),source=await loadSource(file);
+      const file=new File([await (await fetch(fixtureUrl)).blob()],'regression.gif',{type:'image/gif'}),source=await loadSource(file);
       try{
         const canvas=document.createElement('canvas'),renderer=new Renderer(canvas),rows=[];
         const gif=decodeGif(await file.arrayBuffer());

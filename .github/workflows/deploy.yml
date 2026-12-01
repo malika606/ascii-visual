@@ -23,8 +23,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Verify supplied demo asset
-        run: echo 'cb7e928c5ef0f85c6dd0376aa9704c01fb72f9e7f564a7030af8caf0df32e506  src/assets/demo-shrek.gif' | sha256sum -c -
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -38,6 +36,8 @@ jobs:
         run: npm test
       - name: Build site
         run: npm run build
+      - name: Verify old GIF is not shipped
+        run: test -z "$(find dist -type f -iname '*shrek*' -print)"
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload built site
