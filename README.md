@@ -6,6 +6,20 @@ A browser-based tool for turning photos, GIFs and videos into ASCII art, pixel m
 
 Pick a style, adjust it to your liking and download the result. No account needed. Your files stay in your browser.
 
+## Examples
+
+| ASCII | Pixelizer | Bedazzle |
+|---|---|---|
+| ![Pink Blocks](docs/media/pink-blocks.png) | ![Vivid Mosaic](docs/media/vivid-mosaic.png) | ![Soft Pearls](docs/media/soft-pearls.png) |
+| Pink Blocks | Vivid Mosaic | Soft Pearls |
+
+<details>
+<summary>Mobile editor</summary>
+
+<img src="docs/media/editor-mobile.png" width="390" alt="ASCII Visual mobile editor, showing the lily demo and Bedazzle styles">
+
+</details>
+
 ## Styles
 
 | ASCII | Pixelizer | Bedazzle |
