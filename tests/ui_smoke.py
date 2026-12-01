@@ -7,6 +7,19 @@ BASE=os.environ.get('ASCII_TEST_URL','http://localhost:5173');FIXTURES=pathlib.P
 with sync_playwright() as p,tempfile.TemporaryDirectory() as tmp:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or None,args=['--no-sandbox','--autoplay-policy=no-user-gesture-required']);page=browser.new_page(accept_downloads=True,viewport={'width':1280,'height':900});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     open_ui(page);page.get_by_role('button',name='MAKE IT ASCII').click();expect(page.get_by_role('heading',name='ASCII Visual.')).to_be_visible();expect(page.locator('.status')).to_have_text('Source ready.');expect(page.get_by_text('ASCII Visual — shrek.gif',exact=True)).to_be_visible();expect(page.locator('canvas')).to_be_visible();expect(page.get_by_role('button',name='Download',exact=True)).to_be_enabled()
+    # Render Lab uses a frozen source and real renderer; does not alter current settings.
+    expect(page.get_by_label('Rendered ASCII artwork',exact=True)).to_have_attribute('width','960')
+    page.get_by_role('button',name='Render Lab · compare 12 looks',exact=True).click()
+    lab=page.get_by_role('region',name='Render Lab',exact=True)
+    expect(lab.locator('.lab-card img')).to_have_count(12,timeout=30000)
+    assert len(set(lab.locator('.lab-card img').evaluate_all('(els)=>els.map(e=>e.src)')))==12
+    lab.get_by_role('button',name='Select A02',exact=True).click()
+    lab.get_by_role('button',name='Select P01',exact=True).click()
+    with page.expect_download() as d:lab.get_by_role('button',name='Save selected JSON (2)',exact=True).click()
+    picked=json.loads(pathlib.Path(d.value.path()).read_text());assert [r['id'] for r in picked['variants']]==['A02','P01']
+    lab.get_by_role('button',name='Apply A02',exact=True).click()
+    expect(page.get_by_role('slider',name='Output width',exact=True)).to_have_value('120')
+    page.get_by_role('button',name='Reset classic settings',exact=True).click()
     # Classic ASCII is the new default; verify actual text download and shared grid.
     expect(page.get_by_role('slider',name='Output width',exact=True)).to_have_value('100')
     pos=page.get_by_role('slider',name='Playback position',exact=True);pos.fill('1.12')

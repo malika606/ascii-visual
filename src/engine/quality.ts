@@ -19,15 +19,20 @@ export function gridSize(w:number,h:number,cell:number,budget=PNG_CELLS){
 }
 // Explicit column count is independent of source pixel dimensions. Auto rows
 // use a nominal 0.46 character width-to-line-height ratio.
-export function classicGrid(w:number,h:number,columns=100,manualRows=0,budget=PNG_CELLS){
+export function classicGrid(w:number,h:number,columns=100,manualRows=0,budget=PNG_CELLS,rowRatio=.46){
  const requestedCols=Math.max(1,Math.min(300,Math.round(columns)));
- const requestedRows=Math.max(1,Math.min(600,Math.round(manualRows||requestedCols*h/Math.max(1,w)*.46)));
+ const requestedRows=Math.max(1,Math.min(600,Math.round(manualRows||requestedCols*h/Math.max(1,w)*rowRatio)));
  const limit=Math.max(1,Math.floor(budget)),factor=Math.min(1,Math.sqrt(limit/(requestedCols*requestedRows)));
  const cols=Math.max(1,Math.min(limit,Math.floor(requestedCols*factor))),rows=Math.max(1,Math.min(Math.floor(limit/cols),Math.floor(requestedRows*factor)));
  return {cols,rows,limited:cols!==requestedCols||rows!==requestedRows};
 }
 export function settingsGrid(w:number,h:number,s:Settings,budget=PNG_CELLS){
- return s.classicText?classicGrid(w,h,s.textColumns,s.textRows,budget):gridSize(w,h,s.cell,budget);
+ return s.classicText?classicGrid(w,h,s.textColumns,s.textRows,budget):s.squareCells?classicGrid(w,h,s.textColumns,0,budget,1):gridSize(w,h,s.cell,budget);
+}
+// Raster resolution is independent of the grid and export size. No new source detail is invented.
+export function previewRasterSize(w:number,h:number,side=960){
+ const ratio=Math.max(1,Math.min(1440,Math.max(1,side)))/Math.max(1,w,h);
+ return {width:Math.max(1,Math.round(w*ratio)),height:Math.max(1,Math.round(h*ratio))};
 }
 export function previewBudget(quality:PreviewQuality,playing:boolean){
   return quality==='fast'?FAST_CELLS:playing?(quality==='high'?HIGH_PLAY_CELLS:FAST_CELLS):PNG_CELLS;
