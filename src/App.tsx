@@ -4,6 +4,7 @@ import './components/editor.css';
 import {SourceTools} from './components/SourceTools.tsx';
 import {initialTransform,transformedSource,type SourceTransform} from './media/transform.ts';
 import {RenderLab,type LabSnapshot} from './components/RenderLab.tsx';
+import {curatedDefault,curatedSettings,findCurated} from './engine/curated.ts';
 import {SettingsPanel} from './components/SettingsPanel.tsx';
 import {Renderer} from './engine/renderer.ts';
 import {demoSettings,demoStyle,classicSettings,type Settings} from './engine/settings.ts';
@@ -31,7 +32,7 @@ export default function App({active=true,onBack}:{active?:boolean;onBack?:()=>vo
   const [transform,setTransform]=useState<SourceTransform>({...initialTransform}),[zoom,setZoom]=useState(100);
   const source=useMemo(()=>rawSource?transformedSource(rawSource,transform):null,[rawSource,transform]);
   useEffect(()=>{setLab(null);},[source]);
-  const [history,dispatch]=useReducer(historyReducer,{style:demoStyle,settings:classicSettings()},initialHistory);
+  const [history,dispatch]=useReducer(historyReducer,{style:curatedDefault,settings:curatedSettings()},initialHistory);
   const {style,settings}=history.present;
   const originalCanvas=useRef<HTMLCanvasElement>(null),gesture=useRef<number|null>(null),gestureCounter=useRef(0),lastEffect=useRef(settings.effect);
   const [compare,setCompare]=useState(false),[split,setSplit]=useState(50);
@@ -128,7 +129,7 @@ export default function App({active=true,onBack}:{active?:boolean;onBack?:()=>vo
   const missing=['MP4','WebM'].filter(f=>!available.some(a=>a.extension===f.toLowerCase()));
   function downloadSelected(){if(!source||locked)return;if(still)void savePng(format==='html');else if(gifLike)void saveVideo(format==='html-loop'?'html-loop':'gif');else{const f=available.find(f=>f.extension===format);if(f)void saveVideo(f);}}
   return <main className={"shell editor"+(sharpPreview?" sharp-preview":"")+(lab?" lab-open":"")}><header className="editor-header"><div>{onBack&&<button className="editor-return" disabled={locked} onClick={()=>{setPlaying(false);source?.pause();onBack();}}>← Back to intro</button>}<div className="eyebrow">LAB / EXPERIMENT 01</div><h1 ref={heading} tabIndex={-1}>ASCII Visual<span>.</span></h1></div><p>Make pictures out of characters.<br/>Your files stay on this device.</p></header>
-    <div className="workspace"><section className="stage" aria-label="Preview"><div className="stage-top"><div className="source-info"><div className="eyebrow">{isDemo?'01 / DEMO EXAMPLE':'01 / YOUR SOURCE'}</div><strong className="filename" title={file?.name}>{file?.name??'No file loaded'}</strong><span className="hint">PNG, JPG, WebP, GIF, MP4, WebM · 30 MB max</span><span className="hint">Video up to 15 s · drop a file here</span></div><div className="source-actions"><input hidden ref={input} type="file" accept={accept} onChange={fileChanged}/><button className="upload" disabled={locked} onClick={()=>input.current?.click()}>{busy?'Loading…':'Upload file'} <span aria-hidden="true">↑</span></button><button className="demo" disabled={locked} onClick={()=>{changeSettings(settings.classicText?classicSettings():{...demoSettings},demoStyle);void choose(demoFile(),true);}}>Use demo</button></div></div>
+    <div className="workspace"><section className="stage" aria-label="Preview"><div className="stage-top"><div className="source-info"><div className="eyebrow">{isDemo?'01 / DEMO EXAMPLE':'01 / YOUR SOURCE'}</div><strong className="filename" title={file?.name}>{file?.name??'No file loaded'}</strong><span className="hint">PNG, JPG, WebP, GIF, MP4, WebM · 30 MB max</span><span className="hint">Video up to 15 s · drop a file here</span></div><div className="source-actions"><input hidden ref={input} type="file" accept={accept} onChange={fileChanged}/><button className="upload" disabled={locked} onClick={()=>input.current?.click()}>{busy?'Loading…':'Upload file'} <span aria-hidden="true">↑</span></button><button className="demo" disabled={locked} onClick={()=>{if(!findCurated(style))changeSettings(settings.classicText?classicSettings():{...demoSettings},demoStyle);void choose(demoFile(),true);}}>Use demo</button></div></div>
       <div className="lab-launch"><button type="button" disabled={!source||locked} onClick={openLab}>Render Lab · compare 24 looks</button><span className="hint">Compare the same frame before choosing a style</span></div>
       <SourceTools value={transform} disabled={locked||!source} onChange={next=>{setPlaying(false);source?.pause();rendererRef.current=null;setTransform(next);}}/>
       {uploadError&&<p className="error upload-error" role="alert">{uploadError}</p>}

@@ -369,3 +369,22 @@ test('render lab studies are distinct valid recipes and square grids retain aspe
 test('classic strongest-channel sampling retains saturated colors without changing neutral luma mapping',()=>{const s=classicSettings();assert.ok(classicTone(255,0,0,{...s,textTone:'max'})>classicTone(255,0,0,s));assert.equal(classicTone(120,120,120,{...s,textTone:'max'}),classicTone(120,120,120,s));assert.ok(validLook({style:'Fine',settings:{...s,textTone:'max',glyphWeight:600,markSize:125}}));});
 
 test('square pixel study retains black source tiles when switching to a white canvas',()=>{const s=labCandidates().find(c=>c.id==='P02').settings;const d=Uint8ClampedArray.from([0,0,0,255,0,0,0,0]);const cells=pixelsToCells(d,2,1,{...s,backdrop:'solid',backdropColor:'#ffffff'});assert.equal(cells.length,1);assert.equal(cells[0].red,0);});
+
+import {curatedRecipes,curatedFamilies,curatedDefault,curatedSettings,findCurated,tunedFinePixels} from '../src/engine/curated.ts';
+test('curated release contains exactly twelve valid frozen recipes in three families',()=>{
+ assert.equal(curatedRecipes.length,12);assert.equal(new Set(curatedRecipes.map(r=>r.id)).size,12);
+ for(const f of curatedFamilies)assert.equal(curatedRecipes.filter(r=>r.family===f).length,4);
+ for(const r of curatedRecipes){assert.ok(validLook({style:r.id,settings:r.settings}),r.id);assert.equal(r.settings.cleanupMode,'original');assert.equal(r.settings.effect,'none');assert.deepEqual(curatedSettings(r.id),r.settings);}
+ const lab=labCandidates();
+ for(const [id,origin] of [['curated-crisp-ascii','A05'],['curated-color-ascii','A07'],['curated-crisp-pixels','P05'],['curated-soft-tiles','P06'],['curated-retro-screen','P08'],['curated-luminous-beads','C05'],['curated-soft-pearls','C06'],['curated-gloss-beads','C08']]){
+   assert.deepEqual(curatedSettings(id),lab.find(r=>r.id===origin).settings,id);
+ }
+ assert.deepEqual(curatedSettings(curatedDefault),{...lab.find(r=>r.id==='A02').settings,textColumns:201,contrast:1.25});
+ assert.deepEqual(curatedSettings('curated-vivid-mosaic'),{...lab.find(r=>r.id==='P03').settings,textColumns:100,contrast:1.3,brightness:170});
+ assert.deepEqual(curatedSettings('curated-diamond'),{...lab.find(r=>r.id==='C02').settings,textColumns:99,contrast:1.35,saturation:1.2,brightness:140});
+ const pink=curatedSettings('curated-pink-blocks');assert.deepEqual(pink,{...classicSettings(),textColumns:175,textRows:148,textBrightness:-3,textInk:'#fa63cb',contrast:1.3,ramp:' ░▒▓█',textTone:'luma',markSize:121});
+ assert.deepEqual(tunedFinePixels(),{...lab.find(r=>r.id==='P02').settings,textColumns:125,contrast:1.2,saturation:1.1,brightness:135,markSize:110});
+ const copied=curatedSettings();copied.textColumns=80;copied.effects.glow=99;assert.equal(curatedSettings().textColumns,201);assert.equal(curatedSettings().effects.glow,0);
+ assert.equal(findCurated('Diamond'),undefined);assert.equal(Object.keys(presets).length,37);
+ assert.equal(parseLooks(JSON.stringify([{name:'Pink',style:'curated-pink-blocks',settings:pink}])).length,1);
+});

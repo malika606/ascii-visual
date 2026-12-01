@@ -7,6 +7,39 @@ BASE=os.environ.get('ASCII_TEST_URL','http://localhost:5173');FIXTURES=pathlib.P
 with sync_playwright() as p,tempfile.TemporaryDirectory() as tmp:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or None,args=['--no-sandbox','--autoplay-policy=no-user-gesture-required']);page=browser.new_page(accept_downloads=True,viewport={'width':1280,'height':900});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     open_ui(page);page.get_by_role('button',name='MAKE IT ASCII').click();expect(page.get_by_role('heading',name='ASCII Visual.')).to_be_visible();expect(page.locator('.status')).to_have_text('Source ready.');expect(page.get_by_text('ASCII Visual — shrek.gif',exact=True)).to_be_visible();expect(page.locator('canvas')).to_be_visible();expect(page.get_by_role('button',name='Download',exact=True)).to_be_enabled()
+    # The public collection contains three categories with four selectable looks each.
+    collection=page.get_by_role('group',name='Effect category',exact=True)
+    expect(collection.get_by_role('button',name='ASCII',exact=True)).to_have_attribute('aria-pressed','true')
+    expect(page.get_by_role('slider',name='Output width',exact=True)).to_have_value('201')
+    page.get_by_role('button',name='Pink Blocks',exact=True).click()
+    expect(page.get_by_role('slider',name='Output width',exact=True)).to_have_value('175')
+    expect(page.get_by_role('slider',name='Output rows',exact=True)).to_have_value('148')
+    with page.expect_download() as d:page.get_by_role('button',name='Save settings JSON',exact=True).click()
+    pink=json.loads(pathlib.Path(d.value.path()).read_text())
+    assert pink['style']=='curated-pink-blocks' and pink['settings']['textInk']=='#fa63cb' and pink['settings']['textBrightness']==-3 and pink['settings']['backdrop']=='transparent'
+    for family,looks in [('Pixelizer',['Crisp Pixels','Soft Tiles','Vivid Mosaic','Retro Screen']),('Bedazzle',['Luminous Beads','Soft Pearls','Gloss Beads','Diamond'])]:
+        collection.get_by_role('button',name=family,exact=True).click()
+        group=page.get_by_role('group',name=family+' collection',exact=True)
+        expect(group.get_by_role('button')).to_have_count(4)
+        for name in looks:
+            group.get_by_role('button',name=name,exact=True).click()
+            expect(group.get_by_role('button',name=name,exact=True)).to_have_attribute('aria-pressed','true')
+    expect(page.get_by_role('slider',name='Output width',exact=True)).to_have_value('99')
+    page.get_by_role('slider',name='Contrast',exact=True).fill('110')
+    page.get_by_role('button',name='Reset recipe',exact=True).click()
+    expect(page.get_by_role('slider',name='Contrast',exact=True)).to_have_value('135')
+    # All twelve recipes produce distinct actual shared renderer results.
+    results=page.evaluate("""async ()=>{
+      const {curatedRecipes}=await import('/src/engine/curated.ts');
+      const {Renderer}=await import('/src/engine/renderer.ts');
+      const source=document.createElement('canvas');source.width=source.height=512;
+      const c=source.getContext('2d'),g=c.createLinearGradient(0,0,512,512);g.addColorStop(0,'#110a30');g.addColorStop(.5,'#db469c');g.addColorStop(1,'#ffdccc');c.fillStyle=g;c.fillRect(0,0,512,512);c.fillStyle='#46d3aa';c.fillRect(90,110,210,175);
+      const out=document.createElement('canvas'),r=new Renderer(out);
+      return curatedRecipes.map(recipe=>{r.draw(source,512,512,recipe.settings,0,true,512,false,{staticSource:true});return out.toDataURL();});
+    }""")
+    assert len(set(results))==12
+    page.get_by_text('Manual & experimental tools',exact=True).click()
+    page.get_by_role('button',name='Start Classic ASCII manually',exact=True).click()
     # Render Lab uses a frozen source and real renderer; does not alter current settings.
     expect(page.get_by_label('Rendered ASCII artwork',exact=True)).to_have_attribute('width','960')
     page.get_by_role('button',name='Render Lab · compare 24 looks',exact=True).click()
@@ -552,6 +585,7 @@ with sync_playwright() as p,tempfile.TemporaryDirectory() as tmp:
     stored=page.evaluate("JSON.parse(localStorage.getItem('ascii-visual.looks.v1'))")
     assert len(stored)==1 and stored[0]['name']=='QA custom' and set(stored[0])=={'name','style','settings'}
     open_ui(page);page.get_by_role('button',name='MAKE IT ASCII').click();expect(page.get_by_role('button',name='Download',exact=True)).to_be_enabled()
+    page.get_by_text('Manual & experimental tools',exact=True).click()
     page.get_by_role('button',name='Presets & creative tools →',exact=True).click()
     page.get_by_role('button',name='Advanced editor →',exact=True).click()
     page.get_by_text('My looks',exact=False).first.click();page.get_by_label('Saved look',exact=True).select_option('QA custom')
